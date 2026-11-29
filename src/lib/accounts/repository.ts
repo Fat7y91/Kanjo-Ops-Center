@@ -154,7 +154,7 @@ export async function listBankAccountRows(): Promise<BankAccount[]> {
   const accounts = (await listTreasuryBalanceRows()).map(toAccount);
   const sar = accounts.find((account) => account.currency === "SAR");
   if (sar) {
-    const balance = await loadSarBalance();
+    const balance = await loadSarBalance(sar.id);
     if (balance !== null) sar.ledgerBalance = balance;
   }
   return accounts;

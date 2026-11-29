@@ -3,6 +3,7 @@ import "server-only";
 import { isMissingSchemaObject } from "@/lib/db/supabase/errors";
 import { getSupabaseServerClient } from "@/lib/db/supabase/server";
 
+import { mapFxJournalLines, sumFxNet, type FxJournalLine } from "./fx-statement";
 import type { LedgerEntry } from "./types";
 
 /**
@@ -105,7 +106,55 @@ function toExpense(
   };
 }
 
-export async function loadSarBalance(): Promise<number | null> {
+/**
+ * FX transfers post to the journal (`1000-SAR`), not the legacy statement
+ * snapshot the Saudi card reads. Surface those lines so the riyals that left
+ * the bank appear on the statement and the card balance deducts them.
+ */
+async function loadSarFxEntries(accountId: string): Promise<LedgerEntry[]> {
+  const client = getSupabaseServerClient();
+  const { data, error } = await client
+    .schema("app")
+    .from("journal_lines")
+    .select(
+      "id,entry_id,account_id,debit_minor,credit_minor,memo,journal_entries!inner(entry_date,memo,created_at,source_type)",
+    )
+    .eq("account_id", accountId)
+    .eq("journal_entries.source_type", "fx_transfer");
+
+  if (error) {
+    if (isMissingSchemaObject(error)) return [];
+    throw error;
+  }
+
+  const rows = (data ?? []) as unknown as Array<{
+    id: string;
+    entry_id: string;
+    account_id: string;
+    debit_minor: number | string;
+    credit_minor: number | string;
+    memo: string | null;
+    journal_entries: FxJournalLine["entry"] | FxJournalLine["entry"][];
+  }>;
+
+  return mapFxJournalLines(
+    rows.map((row) => ({
+      id: row.id,
+      entry_id: row.entry_id,
+      account_id: row.account_id,
+      debit_minor: row.debit_minor,
+      credit_minor: row.credit_minor,
+      memo: row.memo,
+      entry: Array.isArray(row.journal_entries)
+        ? (row.journal_entries[0] ?? null)
+        : row.journal_entries,
+    })),
+  );
+}
+
+export async function loadSarBalance(
+  accountId?: string,
+): Promise<number | null> {
   try {
     const client = getSupabaseServerClient();
     const { data, error } = await client
@@ -123,7 +172,11 @@ export async function loadSarBalance(): Promise<number | null> {
       throw error;
     }
     const value = (data as BalanceRow[] | null)?.[0]?.balance_sar;
-    return value === undefined ? 0 : signedAmount(value);
+    const closing = value === undefined ? 0 : (signedAmount(value) ?? 0);
+    // Fold the journal FX movement onto the snapshot closing so the card shows
+    // the same figure as the statement it opens.
+    const fxNet = accountId ? sumFxNet(await loadSarFxEntries(accountId)) : 0;
+    return Math.round((closing + fxNet) * 100) / 100;
   } catch (error) {
     if (isMissingSchemaObject(error)) return null;
     throw error;
@@ -172,6 +225,9 @@ export async function loadSarEntries(accountId: string): Promise<LedgerEntry[]> 
     ...((expenses.data ?? []) as ExpenseRow[])
       .map((row) => toExpense(row, accountId, categoryNames))
       .filter((row): row is LedgerEntry => row !== null),
+    // FX transfers live in the journal, not the legacy workbook; include them so
+    // the riyal outflow is visible and the statement reconciles to the card.
+    ...(await loadSarFxEntries(accountId)),
   ];
 
   return entries.sort((left, right) => right.occurredAt.localeCompare(left.occurredAt));
