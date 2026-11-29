@@ -5,22 +5,24 @@ import { useMemo, useState } from "react";
 
 import { Modal } from "@/components/field-ops/modal";
 import { Button } from "@/components/ui/button";
-import { CheckboxField, TextField } from "@/components/ui/form-inputs";
-import {
-  matchKey,
-  planImport,
-  type ImportRoster,
-} from "@/lib/operations/orders-import";
+import { matchKey, planImport, type CourierResolution, type ImportRoster } from "@/lib/operations/orders-import";
 import type { CourierOption, MerchantOption } from "@/lib/operations/types";
+
+import {
+  OrderImportResolutions,
+  type CourierResolutionDraft,
+} from "./order-import-resolutions";
 
 /**
  * Bulk orders CSV import.
  *
  * The browser parses and previews the file with the same pure mapper the server
  * uses, so the operator sees exactly which rows will post and which will be
- * skipped before anything is written. Nothing here decides money: the server
- * re-validates against the live roster and the posting triggers freeze the
- * financial terms.
+ * skipped before anything is written. Every unrecognised courier name gets an
+ * explicit resolution — create a new courier or rename an existing one — so a
+ * dashboard name change never spawns a duplicate account. Nothing here decides
+ * money: the server re-validates against the live roster and the posting
+ * triggers freeze the financial terms.
  */
 export function OrderImportModal({
   open,
@@ -51,8 +53,9 @@ export function OrderImportModal({
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [createMissing, setCreateMissing] = useState(false);
-  const [courierProfits, setCourierProfits] = useState<Record<string, string>>({});
+  const [resolutions, setResolutions] = useState<
+    Record<string, CourierResolutionDraft>
+  >({});
 
   // The roster is derived from the same options the logger already holds, so
   // the preview matches the parties the server can resolve by name.
@@ -76,9 +79,30 @@ export function OrderImportModal({
   }, [rosterEntries, merchants, couriers]);
 
   const strictPlan = useMemo(() => planImport(rows, roster), [rows, roster]);
+
+  const planResolutions = useMemo<Record<string, CourierResolution>>(() => {
+    const resolved: Record<string, CourierResolution> = {};
+    for (const { name } of strictPlan.unknownCouriers) {
+      const draft = resolutions[name];
+      if (!draft) continue;
+      if (draft.action === "rename") {
+        if (draft.courierId) {
+          resolved[name] = { action: "rename", courierId: draft.courierId };
+        }
+        continue;
+      }
+      const profit = Number(draft.profit);
+      resolved[name] = {
+        action: "create",
+        profit: Number.isFinite(profit) && profit >= 0 ? profit : 0,
+      };
+    }
+    return resolved;
+  }, [strictPlan, resolutions]);
+
   const plan = useMemo(
-    () => planImport(rows, roster, { createMissingCouriers: createMissing }),
-    [rows, roster, createMissing],
+    () => planImport(rows, roster, { courierResolutions: planResolutions }),
+    [rows, roster, planResolutions],
   );
 
   async function choose(file: File | null) {
@@ -99,7 +123,7 @@ export function OrderImportModal({
       );
       setRows(parsed);
       setFileName(file.name);
-      setCreateMissing(false);
+      setResolutions({});
     } catch {
       setError("تعذر قراءة ملف CSV.");
     }
@@ -119,15 +143,9 @@ export function OrderImportModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rows,
-          createMissingCouriers: createMissing,
           // Always an object: when every courier already exists the map is
           // simply empty, and the import still posts the valid rows.
-          courierProfits: Object.fromEntries(
-            strictPlan.missingCouriers.map((name) => [
-              name,
-              Number(courierProfits[name]) || 0,
-            ]),
-          ),
+          courierResolutions: planResolutions,
         }),
       });
       const payload = (await response.json()) as {
@@ -169,8 +187,7 @@ export function OrderImportModal({
     setFileName("");
     setSummary(null);
     setError("");
-    setCreateMissing(false);
-    setCourierProfits({});
+    setResolutions({});
   }
 
   return (
@@ -178,7 +195,7 @@ export function OrderImportModal({
       open={open}
       eyebrow="استيراد الطلبات"
       title="رفع ملف طلبات (CSV)"
-      description="الأعمدة المقروءة: رقم الطلب، التاجر، المندوب، طريقة الدفع، الإجمالي، أجر التوصيل، التاريخ. تُرفض الصفوف غير المطابقة للتجار المسجلين. المناديب غير المسجلين يمكن إنشاؤهم بعد تأكيدك."
+      description="الأعمدة المقروءة: رقم الطلب، التاجر، المندوب، طريقة الدفع، الإجمالي، أجر التوصيل، التاريخ. تُرفض الصفوف غير المطابقة للتجار المسجلين. لكل مندوب غير مسجل اختر: إنشاء مندوب جديد أو تحديث اسم مندوب حالي."
       onClose={() => {
         if (busy) return;
         onClose();
@@ -213,39 +230,16 @@ export function OrderImportModal({
           </div>
         ) : null}
 
-        {strictPlan.missingCouriers.length > 0 ? (
-          <div className="form-stack">
-            <CheckboxField
-              checked={createMissing}
-              onChange={(checked) => setCreateMissing(checked)}
-              disabled={busy}
-              label={`إنشاء المناديب غير المسجلين (${strictPlan.missingCouriers.length})`}
-              hint="حدّد الربح الثابت لكل مندوب على حدة قبل الإنشاء. تُحفظ قيمة كل مندوب على سجله فقط."
-            />
-            {createMissing ? (
-              <div className="form-grid">
-                {strictPlan.missingCouriers.map((name) => (
-                  <TextField
-                    key={name}
-                    label={`الربح الثابت · ${name}`}
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    dir="ltr"
-                    value={courierProfits[name] ?? "0"}
-                    disabled={busy}
-                    onChange={(event) =>
-                      setCourierProfits((current) => ({
-                        ...current,
-                        [name]: event.target.value,
-                      }))
-                    }
-                  />
-                ))}
-              </div>
-            ) : null}
-          </div>
+        {strictPlan.unknownCouriers.length > 0 ? (
+          <OrderImportResolutions
+            couriers={couriers}
+            unknownCouriers={strictPlan.unknownCouriers}
+            resolutions={resolutions}
+            disabled={busy}
+            onChange={(name, next) =>
+              setResolutions((current) => ({ ...current, [name]: next }))
+            }
+          />
         ) : null}
 
         {plan.issues.length + plan.duplicates.length > 0 ? (

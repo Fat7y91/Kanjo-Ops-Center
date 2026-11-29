@@ -1,10 +1,10 @@
 import "server-only";
 
-import { insertImportedCourier } from "@/lib/couriers/repository";
+import { insertImportedCourier, renameImportedCourier } from "@/lib/couriers/repository";
 import { matchKey } from "@/lib/import/csv";
 
 import { OperationsError, fromDatabaseError } from "./errors";
-import { planImport, type ImportRoster } from "./orders-import";
+import { planImport, type CourierResolution, type ImportRoster } from "./orders-import";
 import {
   findExistingOrderIds,
   healOperationTimestamps,
@@ -61,27 +61,36 @@ function requireDatabase(): void {
 }
 
 /**
- * Creates the couriers an import references but the roster does not hold.
+ * Applies the operator's per-courier resolutions before any order is written.
  *
- * Only reached after the operator explicitly confirmed the missing names in the
- * preview. Phone is left empty because the spreadsheet does not carry one; the
- * fixed profit is the amount the operator entered beside the checkbox and is
- * copied onto every new courier so the imported orders post the right ledgers.
- * A name that fails to insert stays unknown, and the final plan reports its row
- * as skipped.
+ * A `rename` points the CSV name at an existing courier and renames that roster
+ * row (and its clearing account) in place, so a dashboard name change never
+ * spawns a duplicate account and all historical ledger lines stay attached. A
+ * `create` makes a new placeholder courier. The legacy `createMissingCouriers`
+ * flag still creates every remaining unknown name for older clients.
  */
-async function createMissingCouriers(
+async function applyCourierResolutions(
   rows: readonly Record<string, unknown>[],
   roster: ImportRoster,
-  profits: Record<string, number>,
+  options: {
+    createMissingCouriers?: boolean;
+    courierProfits?: Record<string, number>;
+    courierResolutions?: Record<string, CourierResolution>;
+  },
 ): Promise<ImportRoster> {
-  const preview = planImport(rows, roster, { createMissingCouriers: true });
-  if (preview.missingCouriers.length === 0) return roster;
+  const resolutions = options.courierResolutions ?? {};
+  const profits = options.courierProfits ?? {};
+  // Only names the file actually references can be resolved; an unknown name in
+  // the request that the file never carries must not touch the roster.
+  const referenced = new Set(
+    planImport(rows, roster).unknownCouriers.map((courier) => courier.name),
+  );
 
   const couriers = new Map(roster.couriers);
-  for (const name of preview.missingCouriers) {
+
+  const createCourier = async (name: string, profit: number) => {
     try {
-      const createdId = await insertImportedCourier(name, profits[name] ?? 0);
+      const createdId = await insertImportedCourier(name, profit);
       couriers.set(matchKey(name), createdId);
     } catch (error) {
       console.error(`[operations] failed to create courier "${name}"`, error);
@@ -90,6 +99,42 @@ async function createMissingCouriers(
         `تعذر إنشاء المندوب ${name}: ${describeFailure(error)}`,
         502,
       );
+    }
+  };
+
+  for (const [name, resolution] of Object.entries(resolutions)) {
+    if (!referenced.has(name) || couriers.has(matchKey(name))) continue;
+
+    if (resolution.action === "rename") {
+      try {
+        const { previousName } = await renameImportedCourier(
+          resolution.courierId,
+          name,
+        );
+        couriers.set(matchKey(name), resolution.courierId);
+        console.info(
+          `[operations] renamed courier ${resolution.courierId} from "${previousName}" to "${name}"`,
+        );
+      } catch (error) {
+        throw new OperationsError(
+          "COURIER_RENAME_FAILED",
+          `تعذر تحديث اسم المندوب إلى ${name}: ${describeFailure(error)}`,
+          502,
+        );
+      }
+    } else {
+      await createCourier(name, resolution.profit ?? 0);
+    }
+  }
+
+  if (options.createMissingCouriers) {
+    const remaining = planImport(rows, {
+      merchants: roster.merchants,
+      couriers,
+    });
+    for (const name of remaining.missingCouriers) {
+      if (couriers.has(matchKey(name))) continue;
+      await createCourier(name, profits[name] ?? 0);
     }
   }
 
@@ -114,6 +159,7 @@ export async function importOrders(
   options: {
     createMissingCouriers?: boolean;
     courierProfits?: Record<string, number>;
+    courierResolutions?: Record<string, CourierResolution>;
   } = {},
 ): Promise<{
   imported: number;
@@ -123,9 +169,7 @@ export async function importOrders(
 }> {
   requireDatabase();
 
-  const activeRoster = options.createMissingCouriers
-    ? await createMissingCouriers(rows, roster, options.courierProfits ?? {})
-    : roster;
+  const activeRoster = await applyCourierResolutions(rows, roster, options);
 
   const plan = planImport(rows, activeRoster);
   const skipped = [...plan.issues];

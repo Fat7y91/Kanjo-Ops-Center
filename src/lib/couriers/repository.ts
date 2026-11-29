@@ -174,6 +174,69 @@ export async function insertImportedCourier(
   return (data as { id: string }).id;
 }
 
+/**
+ * Renames an existing courier while keeping its identity, phone and the whole
+ * ledger history. Used by the CSV import when the operator resolves an
+ * unrecognised name to "update an existing courier" instead of creating a
+ * duplicate: the roster label and the courier's clearing sub-account label move
+ * together so the clearinghouse and statements read the new name seamlessly.
+ */
+export async function renameImportedCourier(
+  courierId: string,
+  displayName: string,
+): Promise<{ previousName: string }> {
+  const client = getSupabaseServerClient();
+
+  const { data: current, error: readError } = await client
+    .schema("app")
+    .from("couriers")
+    .select("display_name")
+    .eq("id", courierId)
+    .maybeSingle();
+
+  if (readError) {
+    throw new CouriersError(
+      "ROSTER_FAILED",
+      "تعذر قراءة سجل مندوب التوصيل.",
+      502,
+    );
+  }
+  if (!current) {
+    throw new CouriersError("NOT_FOUND", "مندوب التوصيل غير موجود.", 404);
+  }
+  const previousName =
+    (current as { display_name: string | null }).display_name?.trim() ?? "";
+
+  const { error: updateError } = await client
+    .schema("app")
+    .from("couriers")
+    .update({ display_name: displayName })
+    .eq("id", courierId);
+
+  if (updateError) {
+    throw new CouriersError(
+      "ROSTER_FAILED",
+      "تعذر تحديث اسم مندوب التوصيل.",
+      502,
+    );
+  }
+
+  /* The clearing sub-account is created lazily on first posting, so it may not
+   * exist yet. Update it when it does; a missing account is not an error. */
+  const { error: accountError } = await client
+    .schema("app")
+    .from("accounts")
+    .update({ name: displayName })
+    .eq("party_type", "courier")
+    .eq("party_id", courierId);
+
+  if (accountError && !isMissingSchemaObject(accountError)) {
+    console.error("[couriers] failed to rename clearing account", accountError);
+  }
+
+  return { previousName };
+}
+
 export async function updateCourier(
   id: string,
   input: CourierUpdateInput,

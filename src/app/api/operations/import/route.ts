@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { apiError, authorize } from "@/lib/auth/api";
 import { OperationsError } from "@/lib/operations/errors";
 import { loadImportRoster } from "@/lib/operations/options-repository";
+import type { CourierResolution } from "@/lib/operations/orders-import";
 import { importOrders } from "@/lib/operations/service";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,42 @@ export async function POST(request: Request) {
     }
   }
 
+  const courierResolutionsRaw =
+    typeof body === "object" && body !== null && "courierResolutions" in body
+      ? (body as { courierResolutions?: unknown }).courierResolutions
+      : undefined;
+  const courierResolutions: Record<string, CourierResolution> = {};
+  if (
+    typeof courierResolutionsRaw === "object" &&
+    courierResolutionsRaw !== null &&
+    !Array.isArray(courierResolutionsRaw)
+  ) {
+    for (const [name, value] of Object.entries(courierResolutionsRaw)) {
+      if (!name || typeof value !== "object" || value === null) continue;
+      const entry = value as {
+        action?: unknown;
+        courierId?: unknown;
+        profit?: unknown;
+      };
+      if (
+        entry.action === "rename" &&
+        typeof entry.courierId === "string" &&
+        entry.courierId.trim() !== ""
+      ) {
+        courierResolutions[name] = {
+          action: "rename",
+          courierId: entry.courierId.trim(),
+        };
+      } else if (entry.action === "create") {
+        const profit = Number(entry.profit);
+        courierResolutions[name] = {
+          action: "create",
+          profit: Number.isFinite(profit) && profit >= 0 ? profit : 0,
+        };
+      }
+    }
+  }
+
   if (!Array.isArray(rows) || rows.length === 0) {
     return NextResponse.json(
       { error: "الملف لا يحتوي على صفوف.", code: "EMPTY_FILE" },
@@ -88,7 +125,7 @@ export async function POST(request: Request) {
       session.user.id,
       rows as Record<string, unknown>[],
       roster,
-      { createMissingCouriers, courierProfits },
+      { createMissingCouriers, courierProfits, courierResolutions },
     );
     return NextResponse.json(result, {
       headers: { "Cache-Control": "no-store" },

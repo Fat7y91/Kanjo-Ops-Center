@@ -294,3 +294,66 @@ test("coupon_code is captured from the order export when present", () => {
   const withoutCode = importer.planImport([row()], roster);
   assert.equal(withoutCode.candidates[0].couponCode, "");
 });
+
+/**
+ * Per-courier resolution: an unrecognised name is either created or renamed to
+ * an existing courier. These pin the remap so a dashboard name change never
+ * creates a duplicate account, and the row-count the preview cards display.
+ */
+
+test("unknown couriers are reported with their row counts", () => {
+  const plan = importer.planImport(
+    [
+      row({ order_id: "ORD-1", delivery_partner: "عبد الرحمن الحلبي" }),
+      row({ order_id: "ORD-2", delivery_partner: "عبد الرحمن الحلبي" }),
+    ],
+    roster,
+  );
+  assert.deepEqual(plan.unknownCouriers, [
+    { name: "عبد الرحمن الحلبي", rows: 2 },
+  ]);
+});
+
+test("a create resolution keeps the rows as candidates and reports the name for creation", () => {
+  const plan = importer.planImport(
+    [row({ delivery_partner: "عبد الرحمن الحلبي" })],
+    roster,
+    {
+      courierResolutions: {
+        "عبد الرحمن الحلبي": { action: "create", profit: 150 },
+      },
+    },
+  );
+  assert.equal(plan.candidates.length, 1);
+  assert.equal(plan.candidates[0].courierId, "");
+  assert.deepEqual(plan.missingCouriers, ["عبد الرحمن الحلبي"]);
+  assert.equal(plan.issues.length, 0);
+});
+
+test("a rename resolution remaps the name to the existing courier and never creates it", () => {
+  const plan = importer.planImport(
+    [row({ delivery_partner: "عبد الرحمن الحلبي" })],
+    roster,
+    {
+      courierResolutions: {
+        "عبد الرحمن الحلبي": { action: "rename", courierId: "c-2" },
+      },
+    },
+  );
+  assert.equal(plan.candidates.length, 1);
+  assert.equal(plan.candidates[0].courierId, "c-2");
+  assert.deepEqual(plan.missingCouriers, []);
+  assert.equal(plan.issues.length, 0);
+});
+
+test("an unresolved unknown courier stays excluded from the write set", () => {
+  const plan = importer.planImport(
+    [row({ delivery_partner: "عبد الرحمن الحلبي" })],
+    roster,
+  );
+  assert.equal(plan.candidates.length, 0);
+  assert.equal(plan.issues.length, 1);
+  assert.deepEqual(plan.unknownCouriers, [
+    { name: "عبد الرحمن الحلبي", rows: 1 },
+  ]);
+});

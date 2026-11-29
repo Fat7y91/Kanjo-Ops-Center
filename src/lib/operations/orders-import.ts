@@ -84,17 +84,34 @@ export type ImportIssue = {
   message: string;
 };
 
+/**
+ * How the operator resolved one unrecognised courier name from the file.
+ *
+ * `create` makes a brand-new roster row (and clearing account) with the stated
+ * fixed profit; `rename` points the name at an existing courier so a dashboard
+ * name change never spawns a duplicate account.
+ */
+export type CourierResolution =
+  | { action: "create"; profit: number }
+  | { action: "rename"; courierId: string };
+
 export type ImportPlan = {
   candidates: ImportCandidate[];
   issues: ImportIssue[];
   /** Order ids already used in the file, so the first occurrence wins. */
   duplicates: ImportIssue[];
   /**
-   * Courier display names referenced by the file but absent from the roster.
-   * The preview offers to create them; the server only writes them when the
-   * operator confirms.
+   * Courier names that must be created — either the legacy "create missing"
+   * flag or an explicit `create` resolution. Never includes a name resolved to
+   * an existing courier, so the server cannot create a duplicate.
    */
   missingCouriers: string[];
+  /**
+   * Every courier name in the file that the roster does not hold, with the
+   * number of rows that reference it. Drives the per-courier resolution cards
+   * in the preview, independently of how each name is later resolved.
+   */
+  unknownCouriers: { name: string; rows: number }[];
 };
 
 export type ImportOptions = {
@@ -105,6 +122,12 @@ export type ImportOptions = {
    * with this off so every row is re-validated against the real roster.
    */
   createMissingCouriers?: boolean;
+  /**
+   * Per-courier resolution chosen in the preview, keyed by the raw CSV name.
+   * A `rename` entry remaps the name to the existing courier id; a `create`
+   * entry keeps the rows as candidates so the server creates the courier.
+   */
+  courierResolutions?: Record<string, CourierResolution>;
 };
 
 export {
@@ -201,6 +224,7 @@ export function planImport(
   const duplicates: ImportIssue[] = [];
   const seen = new Set<string>();
   const missing = new Set<string>();
+  const unknownCount = new Map<string, number>();
 
   rows.forEach((row, index) => {
     const line = index + 2;
@@ -231,7 +255,7 @@ export function planImport(
       field(row, "delivery_partner", "deliveryPartner", "courier", "courier_name", "courierName", "المندوب", "اسم المندوب"),
     );
     const merchantId = roster.merchants.get(matchKey(merchantName));
-    const courierId = roster.couriers.get(matchKey(courierName));
+    const rosterCourierId = roster.couriers.get(matchKey(courierName));
 
     if (!merchantId) {
       issues.push({
@@ -242,16 +266,27 @@ export function planImport(
       });
       return;
     }
-    if (!courierId && courierName === "") {
+    if (!rosterCourierId && courierName === "") {
       issues.push({ line, message: "اسم مندوب التوصيل مفقود." });
       return;
     }
-    if (!courierId) {
-      // Collected even while the preview is still strict: the checkbox is
-      // offered so the operator can turn these rows into valid ones, and one
-      // bad row earlier in the file must not hide that affordance.
-      missing.add(courierName);
-      if (!options.createMissingCouriers) {
+    let courierId = rosterCourierId;
+    if (!rosterCourierId) {
+      // The file names a courier the roster does not hold. Record it with its
+      // row count for the preview resolution cards, then honour the operator's
+      // per-name choice: create a new courier, or point it at an existing one.
+      unknownCount.set(courierName, (unknownCount.get(courierName) ?? 0) + 1);
+      const resolution = options.courierResolutions?.[courierName];
+      if (resolution?.action === "rename") {
+        courierId = resolution.courierId;
+      } else if (resolution?.action === "create" || options.createMissingCouriers) {
+        // Candidate with an empty id; the server creates the courier first.
+        missing.add(courierName);
+      } else {
+        // Collected even while the preview is still strict: the resolution
+        // cards are offered so the operator can turn these rows into valid
+        // ones, and one bad row earlier must not hide that affordance.
+        missing.add(courierName);
         issues.push({
           line,
           message: `مندوب توصيل غير معروف: ${courierName}.`,
@@ -407,5 +442,11 @@ export function planImport(
     });
   });
 
-  return { candidates, issues, duplicates, missingCouriers: [...missing] };
+  return {
+    candidates,
+    issues,
+    duplicates,
+    missingCouriers: [...missing],
+    unknownCouriers: [...unknownCount].map(([name, rows]) => ({ name, rows })),
+  };
 }
