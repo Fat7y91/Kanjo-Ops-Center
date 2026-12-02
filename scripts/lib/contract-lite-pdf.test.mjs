@@ -61,6 +61,15 @@ test("lite contract renders exactly one A4 page", async () => {
   const { width, height } = doc.getPage(0).getSize();
   assert.ok(Math.abs(width - 595.28) < 1, `unexpected width ${width}`);
   assert.ok(Math.abs(height - 841.89) < 1, `unexpected height ${height}`);
+
+  const title = doc.getTitle() ?? "";
+  assert.match(title, /^اتفاقية تعاون تجاري/);
+  assert.ok(title.endsWith(".pdf"), `title should name a PDF: ${title}`);
+  assert.doesNotMatch(
+    title,
+    /مبسّط|مبسط|مختصر|تطميني|صفحة واحدة/,
+    `title leaks internal lite wording: ${title}`,
+  );
 });
 
 test("lite contract stays one page with maximum-length legal identity", async () => {
@@ -85,7 +94,7 @@ test("contract pdf filenames name the chosen version and date", () => {
   );
   assert.equal(
     names.contractPdfFileBase("lite_one_page", "حلواني الصردي", at),
-    "اتفاقية شراكة مختصرة - حلواني الصردي - 02-12-2026",
+    "اتفاقية تعاون تجاري - حلواني الصردي - 02-12-2026",
   );
 });
 
@@ -96,6 +105,7 @@ test("lite date and phone keep day-first order and unbroken digits", () => {
     "\u202D٢٨ / ١١ / ٢٠٢٦\u202C",
   );
   assert.equal(common.litePhone("0122 007-3034"), "\u206601220073034\u2069");
+  assert.equal(common.liteFileDate("2026-11-28T10:00:00.000Z"), "28-11-2026");
 });
 
 test("lite clauses are exactly the five reassuring clauses with the rate", () => {

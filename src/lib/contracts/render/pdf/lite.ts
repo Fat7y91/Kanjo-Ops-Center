@@ -11,9 +11,9 @@
 import { A4, DocumentWriter, type PageGeometry } from "@/lib/pdf";
 
 import type { ContractDocumentInput } from "../input";
-import { kanjoLogoBytes } from "./assets";
+import { decodeLogoDataUri, kanjoLogoBytes } from "./assets";
 import { drawLiteFooter, drawLiteClauses, drawLiteSignatures } from "./lite-body";
-import { LITE_MARGIN, liteCommissionRate, liteDate } from "./lite-common";
+import { LITE_MARGIN, liteCommissionRate, liteFileDate } from "./lite-common";
 import { drawCommissionCallout, drawMasthead } from "./lite-header";
 import { drawParties } from "./lite-parties";
 
@@ -34,21 +34,37 @@ export async function renderContractLite(
   input: ContractDocumentInput,
 ): Promise<Uint8Array> {
   const writer = await DocumentWriter.create(LITE_PAGE, "content");
-  const logo = await writer.embedImage(kanjoLogoBytes());
+  const kanjoLogo = await writer.embedImage(kanjoLogoBytes());
 
-  const title =
+  const merchantBytes = decodeLogoDataUri(input.merchantLogo);
+  const merchantLogo = merchantBytes
+    ? await writer.embedImage(merchantBytes)
+    : null;
+
+  const titleBase =
     input.documentTitle ??
-    `اتفاقية شراكة مختصرة - ${input.merchantName} - ${liteDate(input.effectiveDate)}.pdf`;
+    `اتفاقية تعاون تجاري - ${input.merchantName} - ${liteFileDate(input.effectiveDate)}`;
+  const title = titleBase.toLowerCase().endsWith(".pdf")
+    ? titleBase
+    : `${titleBase}.pdf`;
   writer.doc.setTitle(title);
   writer.doc.setAuthor("كانچو — منصة التوصيل والتجارة الإلكترونية");
-  writer.doc.setSubject("اتفاقية تعاون تجاري وتشغيل خدمات التوصيل — نموذج مبسّط لصفحة واحدة");
+  writer.doc.setSubject("اتفاقية تعاون تجاري وتشغيل خدمات التوصيل");
 
   const canvas = writer.canvas;
   const left = LITE_MARGIN;
   const width = canvas.width - LITE_MARGIN * 2;
   const top = canvas.height - LITE_PAGE.marginTop;
 
-  const headerBottom = drawMasthead(writer, input, logo, top, left, width);
+  const headerBottom = drawMasthead(
+    writer,
+    input,
+    kanjoLogo,
+    merchantLogo,
+    top,
+    left,
+    width,
+  );
   const commissionBottom = drawCommissionCallout(
     writer,
     input,

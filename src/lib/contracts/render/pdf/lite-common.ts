@@ -50,6 +50,15 @@ export function liteDateIsolated(value: string | undefined): string {
   return `\u202D${liteDate(value)}\u202C`;
 }
 
+/** Western `DD-MM-YYYY` date for the downloadable filename and PDF title. */
+export function liteFileDate(value: string | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${pad(date.getUTCDate())}-${pad(date.getUTCMonth() + 1)}-${date.getUTCFullYear()}`;
+}
+
 /** LTR-isolated phone with digit-splitting whitespace removed. */
 export function litePhone(value: string | undefined): string {
   const phone = value?.trim().replace(/[\s-]+/g, "");

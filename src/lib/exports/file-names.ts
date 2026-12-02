@@ -88,7 +88,7 @@ export function contractPdfFileBase(
 ): string {
   const prefix =
     mode === "lite_one_page"
-      ? "اتفاقية شراكة مختصرة"
+      ? "اتفاقية تعاون تجاري"
       : "عقد شراكة";
   const safe = sanitizeFileSegment(merchantName);
   const date = cairoFileDate(at);

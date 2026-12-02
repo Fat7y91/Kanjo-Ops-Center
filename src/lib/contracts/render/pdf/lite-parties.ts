@@ -22,6 +22,7 @@ import {
 const CARD_HEIGHT = 128;
 const CARD_HEADER = 20;
 const CARD_PAD = 8;
+const CARD_BODY_PAD = 10;
 const CARD_GAP = 12;
 const FIELD_SIZE = 6.9;
 const FIELD_LINE = 9.2;
@@ -114,7 +115,7 @@ function drawCard(
     maxLines: 1,
   });
 
-  const bodyTop = top - CARD_HEADER - CARD_PAD;
+  const bodyTop = top - CARD_HEADER - CARD_BODY_PAD;
   const bodyBottom = bottom + CARD_PAD;
   const measured = rows.map((row) => {
     const value = row.value.trim() || "—";
@@ -130,9 +131,7 @@ function drawCard(
     );
     return { row, height: lines * FIELD_LINE + FIELD_GAP };
   });
-  const totalHeight =
-    measured.reduce((sum, item) => sum + item.height, 0) - FIELD_GAP;
-  let cursor = bodyTop - Math.max(0, (bodyTop - bodyBottom - totalHeight) / 2);
+  let cursor = bodyTop;
 
   for (const { row } of measured) {
     if (cursor - FIELD_LINE < bodyBottom) break;
