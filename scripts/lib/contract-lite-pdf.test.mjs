@@ -10,6 +10,9 @@ const { renderContractPdf } = loadTsModule(
 const { liteClauses } = loadTsModule(
   path.join(projectRoot, "src/lib/contracts/render/pdf/lite-body.ts"),
 );
+const common = loadTsModule(
+  path.join(projectRoot, "src/lib/contracts/render/pdf/lite-common.ts"),
+);
 const names = loadTsModule(
   path.join(projectRoot, "src/lib/exports/file-names.ts"),
 );
@@ -86,11 +89,20 @@ test("contract pdf filenames name the chosen version and date", () => {
   );
 });
 
+test("lite date and phone keep day-first order and unbroken digits", () => {
+  assert.equal(common.liteDate("2026-11-28T10:00:00.000Z"), "٢٨ / ١١ / ٢٠٢٦");
+  assert.equal(
+    common.liteDateIsolated("2026-11-28T10:00:00.000Z"),
+    "\u202D٢٨ / ١١ / ٢٠٢٦\u202C",
+  );
+  assert.equal(common.litePhone("0122 007-3034"), "\u206601220073034\u2069");
+});
+
 test("lite clauses are exactly the five reassuring clauses with the rate", () => {
   const clauses = liteClauses(12.5);
   assert.equal(clauses.length, 5);
   assert.match(clauses[0].title, /نطاق التعاون والاستقلالية/);
-  assert.match(clauses[1].title, /نسبة التشغيل والعمولة المعتمدة/);
+  assert.match(clauses[1].title, /مقابل خدمات المنصة والتشغيل/);
   assert.match(clauses[1].body, /12\.5%/);
   assert.match(clauses[2].title, /ضمان مستحقات التاجر/);
   assert.match(clauses[3].title, /جودة الطلبات/);

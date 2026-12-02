@@ -58,10 +58,10 @@ export function ContractPreviewDialog({
           onClick={onClose}
           className="contract-preview-card contract-preview-card--lite"
         >
-          <span className="contract-preview-card__tag">الأسهل للتاجر</span>
+          <span className="contract-preview-card__tag">الأسهل والأسرع للتاجر</span>
           <span className="contract-preview-card__title">{lite.label}</span>
           <span className="contract-preview-card__desc">{lite.description}</span>
-          <span className="contract-preview-card__cta">معاينة الورقة الواحدة ←</span>
+          <span className="contract-preview-card__cta">معاينة النسخة المختصرة ←</span>
         </Button>
       </div>
     </Modal>

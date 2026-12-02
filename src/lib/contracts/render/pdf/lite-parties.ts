@@ -7,7 +7,7 @@
  * fixed slot reserved on the single A4 page.
  */
 
-import { PALETTE, type DocumentWriter } from "@/lib/pdf";
+import { countLines, PALETTE, type DocumentWriter } from "@/lib/pdf";
 
 import type { ContractDocumentInput } from "../input";
 import {
@@ -15,15 +15,17 @@ import {
   drawText,
   KANJO_ENTITY,
   KANJO_SIGNATORY,
+  litePhone,
   type DrawSpansOptions,
 } from "./lite-common";
 
-const CARD_HEIGHT = 152;
+const CARD_HEIGHT = 128;
 const CARD_HEADER = 20;
 const CARD_PAD = 8;
 const CARD_GAP = 12;
 const FIELD_SIZE = 6.9;
-const FIELD_LINE = 8.8;
+const FIELD_LINE = 9.2;
+const FIELD_GAP = 1.2;
 
 type Row = { label: string; value: string };
 
@@ -59,7 +61,7 @@ function secondPartyRows(input: ContractDocumentInput): Row[] {
         input.legalRepresentativeNationalId?.trim() ||
         "—",
     },
-    { label: "الهاتف", value: input.contactPhone?.trim() || "—" },
+    { label: "الهاتف", value: litePhone(input.contactPhone) },
     {
       label: "العنوان",
       value: input.legalAddress?.trim() || input.address?.trim() || "—",
@@ -74,7 +76,6 @@ function drawCard(
   width: number,
   title: string,
   headerFill: typeof PALETTE.coverRoyal,
-  tone: typeof PALETTE.royal,
   rows: Row[],
 ): void {
   const { canvas } = writer;
@@ -113,19 +114,35 @@ function drawCard(
     maxLines: 1,
   });
 
-  let cursor = top - CARD_HEADER - CARD_PAD;
-  for (const row of rows) {
-    const usable = cursor - (bottom + CARD_PAD);
-    if (usable < FIELD_LINE) break;
+  const bodyTop = top - CARD_HEADER - CARD_PAD;
+  const bodyBottom = bottom + CARD_PAD;
+  const measured = rows.map((row) => {
+    const value = row.value.trim() || "—";
+    const lines = Math.min(
+      2,
+      countLines(
+        [{ text: `${row.label}: `, bold: true }, { text: value }],
+        inner,
+        FIELD_SIZE,
+        writer.fonts,
+        "rtl",
+      ),
+    );
+    return { row, height: lines * FIELD_LINE + FIELD_GAP };
+  });
+  const totalHeight =
+    measured.reduce((sum, item) => sum + item.height, 0) - FIELD_GAP;
+  let cursor = bodyTop - Math.max(0, (bodyTop - bodyBottom - totalHeight) / 2);
+
+  for (const { row } of measured) {
+    if (cursor - FIELD_LINE < bodyBottom) break;
     cursor = drawField(writer, row.label, row.value, {
       ...options,
       top: cursor,
       color: PALETTE.inkSoft,
     });
-    cursor -= 1.4;
+    cursor -= FIELD_GAP;
   }
-
-  canvas.rule(x + CARD_PAD, x + CARD_PAD + 34, bottom + 5, tone, 1.6);
 }
 
 /** Draws both party cards and returns the `y` at the grid's bottom edge. */
@@ -147,7 +164,6 @@ export function drawParties(
     cardWidth,
     "الطرف الأول: شركة كاند جوو",
     PALETTE.coverRoyal,
-    PALETTE.royal,
     firstPartyRows(),
   );
   const legalName = input.legalName?.trim();
@@ -158,7 +174,6 @@ export function drawParties(
     cardWidth,
     `الطرف الثاني: ${legalName || input.merchantName}`,
     PALETTE.goldDeep,
-    PALETTE.goldWarm,
     secondPartyRows(input),
   );
 

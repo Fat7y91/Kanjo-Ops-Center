@@ -7,6 +7,8 @@
  * bottom slot so it can never spill onto a second page.
  */
 
+import { rgb } from "pdf-lib";
+
 import { PALETTE, type DocumentWriter } from "@/lib/pdf";
 
 import { toArabicNumerals } from "../format";
@@ -14,6 +16,7 @@ import type { ContractDocumentInput } from "../input";
 import { drawField, drawText, litePercent } from "./lite-common";
 
 const CLAUSE_GAP = 5;
+const CLAUSE_BORDER = rgb(0xea / 255, 0xe4 / 255, 0xf2 / 255);
 const TITLE_SIZE = 8.1;
 const BODY_SIZE = 7.15;
 const BODY_LINE = 9.2;
@@ -35,7 +38,7 @@ export function liteClauses(rate: number): LiteClause[] {
         "تنضم منشأة الطرف الثاني إلى منصة «كانچو» لعرض وتوصيل منتجاتها للعملاء، وتظل هذه العلاقة شراكة تجارية مستقلة لا ترتب أي التزامات أو رسوم اشتراك ثابتة على الطرف الثاني.",
     },
     {
-      title: "البند الثاني — نسبة التشغيل والعمولة المعتمدة",
+      title: "البند الثاني — مقابل خدمات المنصة والتشغيل",
       body:
         `تستحق منصة «كانچو» مقابل خدمات التشغيل والتسويق والتوصيل نسبة وقدرها (${commission}) فقط من قيمة الطلبات المُنفّذة عبر المنصة، وتُعرض هذه النسبة بشفافية كاملة في كشف الحساب دون أي رسوم خفية أو خصومات غير معلنة.`,
     },
@@ -76,11 +79,11 @@ export function drawLiteClauses(
     const cardBottom = cursor - cardHeight;
     canvas.box(
       { x: left, y: cardBottom, width, height: cardHeight },
-      { fill: PALETTE.panelAlt, border: PALETTE.line, borderWidth: 0.8, radius: 4 },
+      { fill: PALETTE.white, border: CLAUSE_BORDER, borderWidth: 0.8, radius: 4 },
     );
     canvas.box(
       { x: left + width - 3, y: cardBottom, width: 3, height: cardHeight },
-      { fill: PALETTE.goldWarm, radius: 1.5 },
+      { fill: PALETTE.purple, radius: 1.5 },
     );
 
     drawText(writer, clause.title, {
@@ -238,9 +241,9 @@ export function drawLiteFooter(
   const { canvas } = writer;
   canvas.rule(left, left + width, y + 12, PALETTE.line, 0.7);
   const footer =
-    "شركة كاند جوو لخدمات التوصيل والتجارة الإلكترونية · " +
+    "شركة كاند جوو لخدمات التوصيل والتجارة الإلكترونية " +
     `\u2066© ${toArabicNumerals(2026)}\u2069 · \u2066kanjo.com.eg\u2069 · ` +
-    "صفحة \u2066١\u2069 من \u2066١\u2069";
+    "صفحة ١ من ١";
   drawText(writer, footer, {
     x: left,
     top: y + 8,

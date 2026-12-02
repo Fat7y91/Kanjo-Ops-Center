@@ -7,7 +7,17 @@
  * the paper, because that is the term the merchant actually agrees to.
  */
 
-import type { PDFImage } from "pdf-lib";
+import {
+  appendBezierCurve,
+  clip,
+  closePath,
+  endPath,
+  moveTo,
+  popGraphicsState,
+  pushGraphicsState,
+  type PDFImage,
+  type PDFPage,
+} from "pdf-lib";
 
 import { PALETTE, type DocumentWriter } from "@/lib/pdf";
 
@@ -15,13 +25,30 @@ import type { ContractDocumentInput } from "../input";
 import {
   drawText,
   liteCommissionRate,
-  liteDate,
+  liteDateIsolated,
   litePercent,
 } from "./lite-common";
 
 const HEADER_HEIGHT = 112;
 const EMBLEM = 62;
-const BADGE_WIDTH = 176;
+const BADGE_WIDTH = 196;
+const CIRCLE_KAPPA = 0.5522847498307936;
+
+/** Clips subsequent drawing to a circle so the JPEG mascot has no square box. */
+function clipCircle(page: PDFPage, cx: number, cy: number, radius: number): void {
+  const k = radius * CIRCLE_KAPPA;
+  page.pushOperators(
+    pushGraphicsState(),
+    moveTo(cx + radius, cy),
+    appendBezierCurve(cx + radius, cy + k, cx + k, cy + radius, cx, cy + radius),
+    appendBezierCurve(cx - k, cy + radius, cx - radius, cy + k, cx - radius, cy),
+    appendBezierCurve(cx - radius, cy - k, cx - k, cy - radius, cx, cy - radius),
+    appendBezierCurve(cx + k, cy - radius, cx + radius, cy - k, cx + radius, cy),
+    closePath(),
+    clip(),
+    endPath(),
+  );
+}
 
 /** Draws the executive masthead and returns the `y` at its bottom edge. */
 export function drawMasthead(
@@ -44,30 +71,42 @@ export function drawMasthead(
     { fill: PALETTE.goldWarm },
   );
 
-  const emblemX = left + width - EMBLEM - 16;
-  const emblemY = bottom + (HEADER_HEIGHT - EMBLEM) / 2;
-  canvas.box(
-    { x: emblemX, y: emblemY, width: EMBLEM, height: EMBLEM },
-    { fill: PALETTE.white, border: PALETTE.goldWarm, borderWidth: 1.6, radius: 12 },
-  );
+  const emblemRadius = EMBLEM / 2;
+  const emblemCx = left + width - emblemRadius - 16;
+  const emblemCy = bottom + HEADER_HEIGHT / 2;
+  canvas.page.drawCircle({
+    x: emblemCx,
+    y: emblemCy,
+    size: emblemRadius,
+    color: PALETTE.goldWarm,
+  });
+  canvas.page.drawCircle({
+    x: emblemCx,
+    y: emblemCy,
+    size: emblemRadius - 3,
+    color: PALETTE.royalDeep,
+  });
   if (logo) {
+    const imageRadius = emblemRadius - 5;
+    clipCircle(canvas.page, emblemCx, emblemCy, imageRadius);
     canvas.page.drawImage(logo, {
-      x: emblemX + 8,
-      y: emblemY + 8,
-      width: EMBLEM - 16,
-      height: EMBLEM - 16,
+      x: emblemCx - imageRadius,
+      y: emblemCy - imageRadius,
+      width: imageRadius * 2,
+      height: imageRadius * 2,
     });
+    canvas.page.pushOperators(popGraphicsState());
   }
 
   const textX = left + 16;
-  const textWidth = emblemX - textX - 18;
+  const textWidth = emblemCx - emblemRadius - textX - 18;
   const centerX = textX + textWidth / 2;
 
-  drawText(writer, "اتفاقية شراكة تجارية وتحديد نسبة تشغيل", {
+  drawText(writer, "اتفاقية تعاون تجاري وتشغيل خدمات التوصيل", {
     x: textX,
     top: top - 14,
     width: textWidth,
-    size: 15,
+    size: 14.5,
     align: "center",
     bold: true,
     color: PALETTE.white,
@@ -79,7 +118,7 @@ export function drawMasthead(
     { x: centerX - BADGE_WIDTH / 2, y: badgeY, width: BADGE_WIDTH, height: 19 },
     { fill: PALETTE.goldSoft, border: PALETTE.goldWarm, borderWidth: 1, radius: 9 },
   );
-  drawText(writer, "نسخة مبسطة · ورقة واحدة", {
+  drawText(writer, "نموذج التعاقد المبسّط · صفحة واحدة", {
     x: centerX - BADGE_WIDTH / 2,
     top: badgeY + 14,
     width: BADGE_WIDTH,
@@ -93,7 +132,7 @@ export function drawMasthead(
   const reference = input.reference?.trim() || "—";
   drawText(
     writer,
-    `رقم العقد: \u2066${reference}\u2069   ·   تاريخ السريان: ${liteDate(input.effectiveDate)}`,
+    `رقم العقد: \u2066${reference}\u2069   ·   تاريخ السريان: ${liteDateIsolated(input.effectiveDate)}`,
     {
       x: textX,
       top: top - 66,
@@ -117,7 +156,7 @@ export function drawCommissionCallout(
   width: number,
 ): number {
   const { canvas } = writer;
-  const height = 36;
+  const height = 40;
   const bottom = top - height;
   const rate = liteCommissionRate(input);
 
@@ -132,8 +171,8 @@ export function drawCommissionCallout(
 
   const category = input.category?.trim() || "غير محدد";
   const line =
-    `الفئة التجارية: ${category}   |   نسبة مقابل خدمات المنصة والتشغيل: ` +
-    `${litePercent(rate)} فقط (دون أي رسوم اشتراك أو رسوم خفية)`;
+    `الفئة التجارية: ${category}   |   مقابل خدمات المنصة والتوصيل: ` +
+    `${litePercent(rate)} فقط (بدون أي رسوم اشتراك أو مصاريف خفية)`;
 
   drawText(writer, line, {
     x: left + 16,

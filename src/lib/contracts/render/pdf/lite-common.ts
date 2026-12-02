@@ -35,14 +35,25 @@ export function liteCommissionRate(input: ContractDocumentInput): number {
   return input.baseCommission !== null ? input.baseCommission : input.displayRate;
 }
 
-/** `DD-MM-YYYY` with Eastern Arabic digits for the printed page. */
+/** Day-first Arabic date, e.g. `٢٨ / ١١ / ٢٠٢٦`. */
 export function liteDate(value: string | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   const day = String(date.getUTCDate()).padStart(2, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  return toArabicNumerals(`${day}-${month}-${date.getUTCFullYear()}`);
+  return toArabicNumerals(`${day} / ${month} / ${date.getUTCFullYear()}`);
+}
+
+/** LTR-overridden date so Arabic-Indic groups stay day / month / year. */
+export function liteDateIsolated(value: string | undefined): string {
+  return `\u202D${liteDate(value)}\u202C`;
+}
+
+/** LTR-isolated phone with digit-splitting whitespace removed. */
+export function litePhone(value: string | undefined): string {
+  const phone = value?.trim().replace(/[\s-]+/g, "");
+  return phone ? `\u2066${phone}\u2069` : "—";
 }
 
 /** LTR-isolated percentage so `12%` never reorders in an Arabic line. */

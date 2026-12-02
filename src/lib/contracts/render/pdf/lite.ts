@@ -28,7 +28,7 @@ const LITE_PAGE: PageGeometry = {
 
 /** Fixed bottom of the signature band; the footer occupies the safe band below. */
 const SIGNATURE_TOP = 190;
-const FOOTER_Y = 36;
+const FOOTER_Y = 24;
 
 export async function renderContractLite(
   input: ContractDocumentInput,
@@ -41,7 +41,7 @@ export async function renderContractLite(
     `اتفاقية شراكة مختصرة - ${input.merchantName} - ${liteDate(input.effectiveDate)}.pdf`;
   writer.doc.setTitle(title);
   writer.doc.setAuthor("كانچو — منصة التوصيل والتجارة الإلكترونية");
-  writer.doc.setSubject("اتفاقية شراكة تجارية وتحديد نسبة تشغيل — نسخة مبسطة");
+  writer.doc.setSubject("اتفاقية تعاون تجاري وتشغيل خدمات التوصيل — نموذج مبسّط لصفحة واحدة");
 
   const canvas = writer.canvas;
   const left = LITE_MARGIN;
