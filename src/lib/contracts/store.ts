@@ -107,6 +107,7 @@ export async function editContract(
           : Math.round(parsed.data.value * 100),
       currency: parsed.data.currency,
       body: parsed.data.body,
+      templateMode: parsed.data.templateMode,
     },
     actorId,
   );

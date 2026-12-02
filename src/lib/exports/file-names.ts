@@ -75,6 +75,26 @@ export function contractFileBase(
   return withEntity("عقد شراكة", merchantName, at);
 }
 
+/**
+ * Descriptive base name for a rendered contract PDF.
+ *
+ * `full` keeps the partnership wording; `lite_one_page` names the one-page
+ * reassurance paper so a download is self-describing in the operator's files.
+ */
+export function contractPdfFileBase(
+  mode: "full" | "lite_one_page",
+  merchantName: string,
+  at: Date = new Date(),
+): string {
+  const prefix =
+    mode === "lite_one_page"
+      ? "اتفاقية شراكة مختصرة"
+      : "عقد شراكة";
+  const safe = sanitizeFileSegment(merchantName);
+  const date = cairoFileDate(at);
+  return safe ? `${prefix} - ${safe} - ${date}` : `${prefix} - ${date}`;
+}
+
 /** Appends the spreadsheet extension to a base name. */
 export function excelFileName(base: string): string {
   return `${base}.xlsx`;

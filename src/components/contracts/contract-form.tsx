@@ -6,8 +6,21 @@ import { Button } from "@/components/ui/button";
 import { TextAreaField, TextField } from "@/components/ui/form-inputs";
 import { ComboField, SelectMenu } from "@/components/ui/select-menus";
 import type { ContractsPayload } from "@/lib/contracts/payload";
-import type { Contract } from "@/lib/contracts/types";
+import type { Contract, ContractTemplateMode } from "@/lib/contracts/types";
 import { CONTRACT_STATE_META } from "@/lib/field-ops/types";
+
+const TEMPLATE_OPTIONS: { value: ContractTemplateMode; label: string; hint: string }[] = [
+  {
+    value: "full",
+    label: "النسخة الكاملة (20 بند مفصل)",
+    hint: "غلاف وبيانات السجل والضرائب وكل البنود القانونية.",
+  },
+  {
+    value: "lite_one_page",
+    label: "النسخة المختصرة التطمينية (ورقة واحدة فقط)",
+    hint: "صفحة A4 واحدة تطمينية تثبّت نسبة العمولة.",
+  },
+];
 
 type ContractFormProps = {
   contract?: Contract;
@@ -72,6 +85,9 @@ export function ContractForm({ contract, merchants, onDone }: ContractFormProps)
     initialRate != null ? String(initialRate) : "",
   );
   const [body, setBody] = useState(contract?.body ?? "");
+  const [templateMode, setTemplateMode] = useState<ContractTemplateMode>(
+    contract?.templateMode ?? "full",
+  );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -112,6 +128,7 @@ export function ContractForm({ contract, merchants, onDone }: ContractFormProps)
         value: numericValue,
         currency,
         commissionRate: numericCommission,
+        templateMode,
         body,
       };
 
@@ -188,6 +205,13 @@ export function ContractForm({ contract, merchants, onDone }: ContractFormProps)
           value={body}
           onChange={(event) => setBody(event.target.value)}
           hint="البنود أو التفاصيل المتفق عليها."
+        />
+        <SelectMenu
+          label="نموذج العقد"
+          value={templateMode}
+          onChange={setTemplateMode}
+          options={TEMPLATE_OPTIONS}
+          hint="اختر النسخة التي تُولَّد عند المعاينة والطباعة."
         />
       </div>
 

@@ -100,6 +100,7 @@ export async function syncContractSignedFromMerchant(
       cityId: merchant.cityId || null,
       value: 0,
       currency: "EGP",
+      templateMode: "full",
       body:
         commission !== null
           ? `عقد مُعتمد من ملف التاجر بنسبة عمولة ${commission}%.`

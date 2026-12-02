@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+
+import { ContractPreviewDialog } from "@/components/contracts/contract-preview-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { shortDate } from "@/lib/accounts/format";
@@ -53,6 +56,8 @@ export function ContractTable({
   onAction,
   onGovernance,
 }: ContractTableProps) {
+  const [preview, setPreview] = useState<Contract | null>(null);
+
   if (contracts.length === 0) {
     return (
       <section className="panel">
@@ -64,8 +69,9 @@ export function ContractTable({
   }
 
   return (
-    <section className="panel">
-      <div className="table-wrap w-full overflow-x-auto">
+    <>
+      <section className="panel">
+        <div className="table-wrap w-full overflow-x-auto">
         <table className="data-table">
           <thead>
             <tr>
@@ -119,10 +125,6 @@ export function ContractTable({
                   <td>
                     <div className="row-actions">
                       <Button
-                        as="a"
-                        href={`/api/contracts/${contract.id}/pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         size="sm"
                         variant={
                           contract.status === "pending_signature" ||
@@ -131,6 +133,7 @@ export function ContractTable({
                             : "quiet"
                         }
                         disabled={busy}
+                        onClick={() => setPreview(contract)}
                       >
                         معاينة العقد
                       </Button>
@@ -210,7 +213,15 @@ export function ContractTable({
             })}
           </tbody>
         </table>
-      </div>
-    </section>
+        </div>
+      </section>
+
+      {preview ? (
+        <ContractPreviewDialog
+          contract={preview}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
+    </>
   );
 }

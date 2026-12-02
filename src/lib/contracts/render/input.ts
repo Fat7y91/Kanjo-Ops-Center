@@ -1,6 +1,7 @@
 import type { ClauseRenderInput } from "./clauses";
 import type { ContractClauseTemplate } from "./data/clauses";
 import { normalizeBrandSpelling } from "./format";
+import type { ContractTemplateMode } from "../types";
 
 /** A single editable party-panel row (label + value). */
 export type PartyRowInput = { label: string; value: string };
@@ -24,6 +25,8 @@ export type ContractDocumentInput = ClauseRenderInput & {
   reference: string;
   /** Optional PDF metadata / browser print title. */
   documentTitle?: string;
+  /** Contract document template: full legal paper or single-page summary. */
+  templateMode?: ContractTemplateMode;
   /** Contract effective date (ISO), formatted on the cover. */
   effectiveDate?: string;
   displayRate: number;

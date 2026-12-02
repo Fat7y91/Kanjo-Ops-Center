@@ -13,16 +13,24 @@
  */
 
 import type { ContractDocumentInput } from "../input";
+import { normalizeContractDocumentInput } from "../input";
 import { renderContractDocument } from "./document";
+import { renderContractLite } from "./lite";
 
 export async function renderContractPdf(
   input: ContractDocumentInput,
 ): Promise<Uint8Array> {
+  const normalized = normalizeContractDocumentInput(input);
+  const render = (candidate: ContractDocumentInput) =>
+    candidate.templateMode === "lite_one_page"
+      ? renderContractLite(candidate)
+      : renderContractDocument(candidate);
+
   try {
-    return await renderContractDocument(input);
+    return await render(normalized);
   } catch (error) {
-    if (!input.merchantLogo) throw error;
+    if (!normalized.merchantLogo) throw error;
     console.error("Contract PDF render failed with merchant logo; retrying without it", error);
-    return renderContractDocument({ ...input, merchantLogo: "" });
+    return render({ ...normalized, merchantLogo: "" });
   }
 }

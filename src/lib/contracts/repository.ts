@@ -14,6 +14,7 @@ import type {
   ContractDraftInput,
   ContractEditInput,
   ContractStatus,
+  ContractTemplateMode,
 } from "./types";
 import { ContractRepositoryError } from "./errors";
 import { contractWriteError } from "./write-errors";
@@ -127,6 +128,7 @@ export async function insertContractRow(
       currency: input.currency,
       status: "draft",
       body: input.body,
+      template_mode: input.templateMode ?? "full",
       drafted_by: actorIdOrNull(actorId),
     })
     .select(CONTRACT_BASE_COLUMNS)
@@ -158,6 +160,7 @@ export type ContractPatch = Partial<{
   valueMinor: number;
   currency: Contract["currency"];
   body: string;
+  templateMode: ContractTemplateMode;
 }>;
 
 export async function updateContractRow(
@@ -174,10 +177,18 @@ export async function updateContractRow(
   }
 
   const client = getSupabaseServerClient();
+  const dbPatch: Record<string, unknown> = { edited_by: actorIdOrNull(actorId) };
+  if (patch.merchantName !== undefined) dbPatch.merchant_name = patch.merchantName;
+  if (patch.cityId !== undefined) dbPatch.city_id = patch.cityId;
+  if (patch.valueMinor !== undefined) dbPatch.value_minor = patch.valueMinor;
+  if (patch.currency !== undefined) dbPatch.currency = patch.currency;
+  if (patch.body !== undefined) dbPatch.body = patch.body;
+  if (patch.templateMode !== undefined) dbPatch.template_mode = patch.templateMode;
+
   const { data, error } = await client
     .schema("app")
     .from("contracts")
-    .update({ ...patch, edited_by: actorIdOrNull(actorId) })
+    .update(dbPatch)
     .eq("id", id)
     .select(CONTRACT_BASE_COLUMNS)
     .maybeSingle();

@@ -15,6 +15,25 @@ export const CONTRACT_STATUSES = [
 ] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
+export const CONTRACT_TEMPLATE_MODES = ["full", "lite_one_page"] as const;
+export type ContractTemplateMode = (typeof CONTRACT_TEMPLATE_MODES)[number];
+
+export const CONTRACT_TEMPLATE_META: Record<
+  ContractTemplateMode,
+  { label: string; description: string }
+> = {
+  full: {
+    label: "النسخة الكاملة (20 بند مفصل)",
+    description:
+      "تشمل صفحة الغلاف، بيانات السجل والضرائب، كافة البنود القانونية الـ 20، وملحق العمولات والتوقيعات.",
+  },
+  lite_one_page: {
+    label: "النسخة المختصرة التطمينية (ورقة واحدة فقط)",
+    description:
+      "صفحة A4 واحدة خفيفة ومطمئنة للتاجر تثبّت نسبة العمولة وحقوق الطرفين بدون بنود جزائية.",
+  },
+};
+
 export const CONTRACT_STATUS_META: Record<
   ContractStatus,
   { label: string; tone: string }
@@ -35,6 +54,8 @@ export const contractSchema = z.object({
   value: z.number().nonnegative(),
   currency: z.enum(["EGP", "SAR"]),
   status: z.enum(CONTRACT_STATUSES),
+  /** Document template chosen for this contract. */
+  templateMode: z.enum(CONTRACT_TEMPLATE_MODES).default("full"),
   /** Headline commission rate in force, or null when no rate is known yet. */
   commissionRate: z.number().nonnegative().nullable().default(null),
   signatory: z.string(),
@@ -65,6 +86,8 @@ export const CONTRACT_DRAFT_INPUT = z.object({
     .max(100, "النسبة يجب ألا تتجاوز 100.")
     .nullable()
     .optional(),
+  /** Contract document template; defaults to the full legal paper. */
+  templateMode: z.enum(CONTRACT_TEMPLATE_MODES).default("full"),
   // Clause text is unbounded here: the rendered contract can be long and the
   // database column is `text`. Length is a document concern, not an input rule.
   body: z.string().trim().default(""),

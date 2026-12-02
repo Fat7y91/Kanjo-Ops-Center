@@ -1,4 +1,4 @@
-import type { Contract, ContractStatus } from "./types";
+import type { Contract, ContractStatus, ContractTemplateMode } from "./types";
 
 /**
  * Column list and row→domain mapping for `app.contracts`.
@@ -45,6 +45,7 @@ export const CONTRACT_COLUMNS = [
   "body",
   "storage_path",
   "sha256",
+  "template_mode",
   "signed_at",
   "cancelled_at",
   "created_at",
@@ -65,11 +66,17 @@ export type ContractRow = {
   body: string;
   storage_path?: string | null;
   sha256?: string | null;
+  template_mode?: string | null;
   signed_at: string | null;
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Normalises a stored template mode, tolerating pre-migration rows. */
+function normalizeTemplateMode(value: string | null | undefined): ContractTemplateMode {
+  return value === "lite_one_page" ? "lite_one_page" : "full";
+}
 
 export function toContract(row: ContractRow): Contract {
   return {
@@ -83,6 +90,7 @@ export function toContract(row: ContractRow): Contract {
     value: Number(row.value_minor) / 100,
     currency: row.currency,
     status: row.status,
+    templateMode: normalizeTemplateMode(row.template_mode),
     commissionRate: null,
     signatory: row.signatory,
     body: row.body,

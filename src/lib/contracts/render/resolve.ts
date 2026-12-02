@@ -59,6 +59,7 @@ export async function resolveContractDocumentInput(
     merchantName,
     businessType,
     reference: contract.reference,
+    templateMode: contract.templateMode ?? "full",
     effectiveDate: contract.createdAt,
     category,
     displayRate,

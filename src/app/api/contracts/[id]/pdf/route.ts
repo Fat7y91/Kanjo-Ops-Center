@@ -9,7 +9,8 @@ import {
 import { renderContractPdf } from "@/lib/contracts/render/pdf/render";
 import { resolveContractDocumentInput } from "@/lib/contracts/render/resolve";
 import { getSupabaseServerClient } from "@/lib/db/supabase/server";
-import { contractFileBase } from "@/lib/exports/file-names";
+import { contractPdfFileBase } from "@/lib/exports/file-names";
+import type { ContractTemplateMode } from "@/lib/contracts/types";
 
 export const dynamic = "force-dynamic";
 export const runtime = "edge";
@@ -52,15 +53,35 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
  * without persisting, so an operator can read a contract before signing it.
  * `POST` is the generate/download path and records the fingerprints.
  */
-async function renderResponse(id: string, persist: boolean): Promise<NextResponse> {
+async function renderResponse(
+  id: string,
+  persist: boolean,
+  request: Request,
+): Promise<NextResponse> {
   const contract = await findContractRow(id);
   if (!contract) {
     throw new ContractRepositoryError("CONTRACT_NOT_FOUND", "العقد غير موجود.", 404);
   }
 
+  // The query parameter is an explicit on-demand override: `?mode=full` prints
+  // the 20-clause paper even for a lite contract, `?mode=lite` prints the
+  // one-page summary even for a full one. With no parameter the saved template
+  // wins, falling back to `full` for rows created before the migration.
+  const requested = new URL(request.url).searchParams.get("mode");
+  const templateMode: ContractTemplateMode =
+    requested === "full"
+      ? "full"
+      : requested === "lite" || requested === "lite_one_page"
+        ? "lite_one_page"
+        : (contract.templateMode ?? "full");
+
   const resolved = await resolveContractDocumentInput(contract);
-  const fileBase = contractFileBase(contract.merchantName);
-  const input = { ...resolved, documentTitle: fileBase };
+  const fileBase = contractPdfFileBase(templateMode, contract.merchantName);
+  const input = {
+    ...resolved,
+    templateMode,
+    documentTitle: fileBase,
+  };
 
   let bytes: Uint8Array;
   try {
@@ -73,6 +94,7 @@ async function renderResponse(id: string, persist: boolean): Promise<NextRespons
     console.error("Contract PDF render failed", {
       contractId: id,
       reference: contract.reference,
+      templateMode,
       error,
     });
     throw new ContractRenderError(
@@ -84,7 +106,7 @@ async function renderResponse(id: string, persist: boolean): Promise<NextRespons
   const sha256 = await sha256Hex(bytes);
 
   if (persist) {
-    const path = `contracts/${id}.pdf`;
+    const path = `contracts/${id}-${templateMode}.pdf`;
     const client = getSupabaseServerClient();
     // Persisting the rendered bytes is best-effort: a deployment whose
     // `contract-documents` bucket has not been created yet must still return the
@@ -106,7 +128,7 @@ async function renderResponse(id: string, persist: boolean): Promise<NextRespons
   // fallback keeps legacy clients happy, while RFC 5987 carries the Arabic
   // display name.
   const displayName = `${fileBase}.pdf`;
-  const asciiFallback = `contract-${contract.reference.replace(/[^A-Za-z0-9._-]/g, "")}.pdf`;
+  const asciiFallback = `${templateMode === "lite_one_page" ? "contract-lite" : "contract"}-${contract.reference.replace(/[^A-Za-z0-9._-]/g, "")}.pdf`;
   const contentDisposition =
     `inline; filename="${asciiFallback}"; ` +
     `filename*=UTF-8''${encodeURIComponent(displayName)}`;
@@ -122,23 +144,23 @@ async function renderResponse(id: string, persist: boolean): Promise<NextRespons
   });
 }
 
-export async function GET(_request: Request, { params }: RouteProps) {
+export async function GET(request: Request, { params }: RouteProps) {
   try {
     const { id } = await params;
     const { session, response } = await authorizeAny(READ_CAPABILITIES);
     if (!session) return response;
-    return await renderResponse(id, false);
+    return await renderResponse(id, false, request);
   } catch (error) {
     return apiError(error);
   }
 }
 
-export async function POST(_request: Request, { params }: RouteProps) {
+export async function POST(request: Request, { params }: RouteProps) {
   try {
     const { id } = await params;
     const { session, response } = await authorizeAny(READ_CAPABILITIES);
     if (!session) return response;
-    return await renderResponse(id, true);
+    return await renderResponse(id, true, request);
   } catch (error) {
     return apiError(error);
   }
