@@ -44,7 +44,7 @@ const KANJO_EMBLEM_FILL = rgb(0x2e / 255, 0x09 / 255, 0x47 / 255);
 /** Warm gold used for the merchant subtitle line. */
 const SUBTITLE_GOLD = rgb(0xf5 / 255, 0xc2 / 255, 0x6b / 255);
 
-/** Clips subsequent drawing to a circle so the JPEG mascot has no square box. */
+/** Clips subsequent drawing to a circle so the mascot/logo has no square box. */
 function clipCircle(page: PDFPage, cx: number, cy: number, radius: number): void {
   const k = radius * CIRCLE_KAPPA;
   page.pushOperators(
@@ -60,18 +60,22 @@ function clipCircle(page: PDFPage, cx: number, cy: number, radius: number): void
   );
 }
 
-/** Draws an image contained (aspect preserved) inside a circular slot. */
-function drawContainedImage(
+/**
+ * Draws an image scaled to cover a circular slot, cropping the overflow.
+ *
+ * `contain` left a ring of empty background inside the badge for non-square
+ * logos; `cover` fills the circle edge-to-edge and the clip removes any corners.
+ */
+function drawCoverImage(
   page: PDFPage,
   image: PDFImage,
   cx: number,
   cy: number,
   radius: number,
-  padding: number,
 ): void {
-  const inner = radius * 2 - padding * 2;
-  if (inner <= 0) return;
-  const scale = Math.min(inner / image.width, inner / image.height);
+  const diameter = radius * 2;
+  if (diameter <= 0) return;
+  const scale = Math.max(diameter / image.width, diameter / image.height);
   const width = image.width * scale;
   const height = image.height * scale;
   page.drawImage(image, {
@@ -114,14 +118,10 @@ function drawEmblem(
   page.drawCircle({ x: options.cx, y: options.cy, size: inner, color: options.fill });
 
   if (options.image) {
-    const imageRadius = inner - 2;
-    clipCircle(page, options.cx, options.cy, imageRadius);
-    drawContainedImage(page, options.image, options.cx, options.cy, imageRadius, 5);
+    clipCircle(page, options.cx, options.cy, inner);
+    drawCoverImage(page, options.image, options.cx, options.cy, inner);
     page.pushOperators(popGraphicsState());
-    return;
-  }
-
-  if (options.monogram) {
+  } else if (options.monogram) {
     const size = options.monogram.includes(" ") ? 15 : 20;
     drawText(writer, options.monogram, {
       x: options.cx - inner,
@@ -134,6 +134,14 @@ function drawEmblem(
       maxLines: 1,
     });
   }
+
+  page.drawCircle({
+    x: options.cx,
+    y: options.cy,
+    size: radius - EMBLEM_RING / 2,
+    borderColor: PALETTE.goldWarm,
+    borderWidth: EMBLEM_RING,
+  });
 }
 
 /** Draws the executive masthead and returns the `y` at its bottom edge. */

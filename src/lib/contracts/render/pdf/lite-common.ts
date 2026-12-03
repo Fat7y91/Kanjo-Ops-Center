@@ -45,7 +45,14 @@ export function liteDate(value: string | undefined): string {
   return toArabicNumerals(`${day} / ${month} / ${date.getUTCFullYear()}`);
 }
 
-/** LTR-overridden date so Arabic-Indic groups stay day / month / year. */
+/**
+ * Left-to-right-overridden date so Arabic-Indic groups stay day / month / year.
+ *
+ * An LTR *isolate* (`\u2066…\u2069`) is not enough here: Arabic-Indic digits are
+ * bidi class AN, so in an RTL paragraph they still reorder to year-first. The
+ * override (`\u202D…\u202C`) forces the whole run to an even level and keeps the
+ * logical day-first order on the page.
+ */
 export function liteDateIsolated(value: string | undefined): string {
   return `\u202D${liteDate(value)}\u202C`;
 }
