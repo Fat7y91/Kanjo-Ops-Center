@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  getMerchantRow,
+  updateMerchantRow,
+} from "@/lib/field-ops/merchant-repository";
+
 import { attachContractCommissionRates } from "./commission-repository";
 import { ContractRepositoryError } from "./errors";
 import {
@@ -11,6 +16,7 @@ import { countContractOrders } from "./order-counts";
 import {
   deleteContractRow,
   findContractRow,
+  listContractRows,
   setContractStatusRow,
 } from "./repository";
 import { setContractBaseCommission } from "./terms-repository";
@@ -164,7 +170,7 @@ export async function terminateSignedContract(
   return updated;
 }
 
-/** Permanently deletes a terminal contract, but only when it has no orders. */
+/** Soft-deletes a terminal contract, but only when it has no orders. */
 export async function deleteSignedContract(
   id: string,
   actor: Actor,
@@ -191,11 +197,37 @@ export async function deleteSignedContract(
   if (!removed) {
     throw new ContractRepositoryError("CONTRACT_NOT_FOUND", "العقد غير موجود.", 404);
   }
+  // A deleted signed contract must not leave the merchant showing as signed with
+  // no visible paperwork, otherwise the next re-sign has nothing to advance and
+  // the register stays empty. Drop the profile back to "no agreement" only when
+  // no other active signed contract remains.
+  if (contract.status === "signed") {
+    try {
+      const remaining = (await listContractRows(contract.merchantId)).some(
+        (row) => row.status === "signed",
+      );
+      if (!remaining) {
+        const merchant = await getMerchantRow(contract.merchantId);
+        if (merchant && merchant.contractState !== "no_agreement") {
+          await updateMerchantRow(merchant.id, {
+            contractState: "no_agreement",
+            editUnlocked: true,
+          });
+        }
+      }
+    } catch (stateError) {
+      console.error("Merchant state reset failed after contract delete", {
+        contractId: id,
+        merchantId: contract.merchantId,
+        stateError,
+      });
+    }
+  }
   await logContractAudit({
     actor,
     actionType: "contract.deleted",
     contract,
-    description: "حذف العقد نهائياً (لا توجد طلبات مرتبطة).",
+    description: "حذف العقد من السجل (لا توجد طلبات مرتبطة).",
     previousData: {
       status: contract.status,
       commissionRate: contract.commissionRate,

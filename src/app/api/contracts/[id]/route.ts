@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { apiError, authorizeAny, readJson } from "@/lib/auth/api";
+import { actorFromSession, apiError, authorizeAny, readJson } from "@/lib/auth/api";
+import { deleteSignedContract } from "@/lib/contracts/governance-store";
 import { applyContractAction, editContract } from "@/lib/contracts/store";
 import type { ContractActionInput, ContractEditInput } from "@/lib/contracts/types";
 
@@ -69,6 +70,29 @@ export async function PATCH(request: Request, { params }: ContractRouteProps) {
 
     const contract = await editContract(id, body, session.user.id);
     return NextResponse.json({ contract });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+/**
+ * Soft-deletes a terminal contract.
+ *
+ * The row is retained (stamped with `deleted_at`) for the audit trail and hidden
+ * from the register, so a later re-sign issues fresh paperwork instead of
+ * reviving the deleted one.
+ */
+export async function DELETE(
+  _request: Request,
+  { params }: ContractRouteProps,
+) {
+  try {
+    const { id } = await params;
+    const { session, response } = await authorizeAny(["delete_contracts"]);
+    if (!session) return response;
+
+    const result = await deleteSignedContract(id, actorFromSession(session));
+    return NextResponse.json({ deleted: true, ...result });
   } catch (error) {
     return apiError(error);
   }

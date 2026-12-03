@@ -10,6 +10,7 @@ import {
   listContractRows,
   setContractStatusRow,
 } from "./repository";
+import { setContractBaseCommission } from "./terms-repository";
 
 /**
  * Keeps the contract register and the merchant agreement state in step.
@@ -57,18 +58,23 @@ type SignedMerchant = {
  * A merchant marked signed makes its paperwork signed.
  *
  * Order of preference: advance the merchant's newest open contract; otherwise
- * create and sign one when the merchant has no contract at all. A merchant that
- * already has a signed contract and no open draft is left alone, so a second
- * state decision cannot mint duplicate executed contracts.
+ * create and sign one when the merchant has no held contract at all. Soft-deleted
+ * and cancelled rows are never reused, so re-signing after a delete always issues
+ * fresh paperwork. A merchant that already has an active signed contract and no
+ * open draft is left alone, so a second state decision cannot mint duplicates.
  */
 export async function syncContractSignedFromMerchant(
   merchant: SignedMerchant,
   actor: { id: string; name: string },
 ): Promise<void> {
-  const mine = (await listContractRows()).filter(
-    (contract) => contract.merchantId === merchant.id,
+  const mine = await listContractRows(merchant.id);
+  const held = mine.filter(
+    (contract) =>
+      contract.status === "draft" ||
+      contract.status === "pending_signature" ||
+      contract.status === "signed",
   );
-  const open = mine.filter(
+  const open = held.filter(
     (contract) =>
       contract.status === "draft" || contract.status === "pending_signature",
   );
@@ -85,7 +91,7 @@ export async function syncContractSignedFromMerchant(
     return;
   }
 
-  if (mine.some((contract) => contract.status === "signed")) return;
+  if (held.some((contract) => contract.status === "signed")) return;
 
   const commission =
     merchant.agreedCommission ??
@@ -110,4 +116,16 @@ export async function syncContractSignedFromMerchant(
   );
 
   await setContractStatusRow(created.id, "signed", actor.id, actor.name, "draft");
+
+  if (commission !== null) {
+    try {
+      await setContractBaseCommission(created.id, commission);
+    } catch (rateError) {
+      console.error("Contract base commission write failed after signing", {
+        contractId: created.id,
+        merchantId: merchant.id,
+        rateError,
+      });
+    }
+  }
 }

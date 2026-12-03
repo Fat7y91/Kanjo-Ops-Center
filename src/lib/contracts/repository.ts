@@ -43,18 +43,21 @@ export async function listContractRows(
   if (!isContractsDatabaseConfigured()) return [];
 
   const client = getSupabaseServerClient();
-  const read = async (columns: string) => {
-    const base = client.schema("app").from("contracts").select(columns);
-    const filtered = merchantId ? base.eq("merchant_id", merchantId) : base;
-    return filtered.order("created_at", { ascending: false }).limit(500);
+  const read = async (columns: string, activeOnly: boolean) => {
+    let query = client.schema("app").from("contracts").select(columns);
+    // Soft-deleted contracts stay for audit but never reach the register.
+    if (activeOnly) query = query.is("deleted_at", null);
+    if (merchantId) query = query.eq("merchant_id", merchantId);
+    return query.order("created_at", { ascending: false }).limit(500);
   };
 
-  let { data, error } = await read(COLUMNS);
+  let { data, error } = await read(COLUMNS, true);
   // The V2 columns (serial/storage/sha256) may not be deployed yet. Fall back to
   // the pre-V2 projection so real rows still render instead of an empty state.
+  // That projection predates `deleted_at`, so it applies no soft-delete filter.
   if (error) {
     if (!isMissingSchemaObject(error)) throw error;
-    const fallback = await read(CONTRACT_BASE_COLUMNS);
+    const fallback = await read(CONTRACT_BASE_COLUMNS, false);
     if (fallback.error) {
       if (isMissingSchemaObject(fallback.error)) return [];
       throw fallback.error;
@@ -69,22 +72,24 @@ export async function findContractRow(id: string): Promise<Contract | null> {
   if (!isContractsDatabaseConfigured()) return null;
 
   const client = getSupabaseServerClient();
-  const read = async (columns: string) =>
-    client
+  const read = async (columns: string, activeOnly: boolean) => {
+    let query = client
       .schema("app")
       .from("contracts")
       .select(columns)
-      .eq("id", id)
-      .maybeSingle();
+      .eq("id", id);
+    if (activeOnly) query = query.is("deleted_at", null);
+    return query.maybeSingle();
+  };
 
-  let { data, error } = await read(COLUMNS);
+  let { data, error } = await read(COLUMNS, true);
   if (error) {
     // A malformed id (e.g. a reference in the path instead of a uuid) makes
     // Postgres reject the comparison with `22P02`; that is a missing row, not a
     // server fault, so the caller gets a clean "not found" instead of a 500.
     if (isInvalidTextRepresentation(error)) return null;
     if (!isMissingSchemaObject(error)) throw error;
-    const fallback = await read(CONTRACT_BASE_COLUMNS);
+    const fallback = await read(CONTRACT_BASE_COLUMNS, false);
     if (fallback.error) {
       if (isInvalidTextRepresentation(fallback.error)) return null;
       if (isMissingSchemaObject(fallback.error)) return null;
@@ -253,7 +258,7 @@ export async function setContractStatusRow(
   return data ? toContract(data as unknown as ContractRow) : null;
 }
 
-/** Permanently removes one contract; child terms cascade. */
+/** Hides one contract from the register; the row and its terms remain for audit. */
 export async function deleteContractRow(id: string): Promise<boolean> {
   if (!isContractsDatabaseConfigured()) {
     throw new ContractRepositoryError(
@@ -267,8 +272,9 @@ export async function deleteContractRow(id: string): Promise<boolean> {
   const { error, count } = await client
     .schema("app")
     .from("contracts")
-    .delete({ count: "exact" })
-    .eq("id", id);
+    .update({ deleted_at: new Date().toISOString() }, { count: "exact" })
+    .eq("id", id)
+    .is("deleted_at", null);
 
   if (error) contractWriteError(error);
   return (count ?? 0) > 0;

@@ -48,6 +48,7 @@ export const CONTRACT_COLUMNS = [
   "template_mode",
   "signed_at",
   "cancelled_at",
+  "deleted_at",
   "created_at",
   "updated_at",
 ].join(",");
@@ -69,6 +70,7 @@ export type ContractRow = {
   template_mode?: string | null;
   signed_at: string | null;
   cancelled_at: string | null;
+  deleted_at?: string | null;
   created_at: string;
   updated_at: string;
 };
