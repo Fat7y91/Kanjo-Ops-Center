@@ -134,7 +134,11 @@ grant execute on function app.contract_order_counts(uuid[]) to authenticated, se
  * the override (the header, Clause 5, annex and summary all derive from it) and
  * the merchant row so the profile remains the single source of truth. */
 insert into app.contract_section_overrides (contract_id, section_key, content)
-values ('e4c91ae6-19db-41e1-92e7-a83776d9abbd', 'commission_base', '{"rate": 10}'::jsonb)
+select 'e4c91ae6-19db-41e1-92e7-a83776d9abbd', 'commission_base', '{"rate": 10}'::jsonb
+ where exists (
+   select 1 from app.contracts
+    where id = 'e4c91ae6-19db-41e1-92e7-a83776d9abbd'
+ )
 on conflict (contract_id, section_key) do update
   set content = excluded.content;
 

@@ -68,7 +68,7 @@ begin
     select 1
       from app.operation_logs o
      where o.courier_id = p_courier_id
-       and coalesce(o.delivered_at, app.to_kanjo_business_day(o.occurred_at)) = p_day
+       and app.to_kanjo_business_day(coalesce(o.delivered_at, o.occurred_at)) = p_day
   ) and not exists (
     select 1
       from app.courier_attendance a
@@ -130,7 +130,7 @@ begin
       from app.operation_logs o
      where o.courier_id = p_courier
        and o.id <> p_exclude
-       and coalesce(o.delivered_at, app.to_kanjo_business_day(o.occurred_at)) = p_day
+       and app.to_kanjo_business_day(coalesce(o.delivered_at, o.occurred_at)) = p_day
   ) then
     return;
   end if;
@@ -184,7 +184,7 @@ begin
     select 1
       from app.operation_logs o
      where o.courier_id = p_courier_id
-       and coalesce(o.delivered_at, app.to_kanjo_business_day(o.occurred_at)) = p_day
+       and app.to_kanjo_business_day(coalesce(o.delivered_at, o.occurred_at)) = p_day
   ) into v_delivered;
 
   select exists (
@@ -225,11 +225,11 @@ declare
 begin
   for r in
     select o.courier_id,
-           coalesce(o.delivered_at, app.to_kanjo_business_day(o.occurred_at)) as day
+           app.to_kanjo_business_day(coalesce(o.delivered_at, o.occurred_at)) as day
       from app.operation_logs o
      where o.courier_id is not null
      group by o.courier_id,
-              coalesce(o.delivered_at, app.to_kanjo_business_day(o.occurred_at))
+              app.to_kanjo_business_day(coalesce(o.delivered_at, o.occurred_at))
   loop
     perform app.post_courier_attendance_base(r.courier_id, r.day);
   end loop;
@@ -273,7 +273,7 @@ begin
 
   perform app.post_courier_attendance_base(
     new.courier_id,
-    coalesce(new.delivered_at, app.to_kanjo_business_day(new.occurred_at))
+    app.to_kanjo_business_day(coalesce(new.delivered_at, new.occurred_at))
   );
 
   return null;
@@ -288,7 +288,7 @@ set search_path = ''
 as $$
 declare
   posting uuid := old.journal_entry_id;
-  order_day date := coalesce(old.delivered_at, app.to_kanjo_business_day(old.occurred_at));
+  order_day date := app.to_kanjo_business_day(coalesce(old.delivered_at, old.occurred_at));
 begin
   if exists (
     select 1
@@ -333,7 +333,7 @@ as $$
 begin
   perform app.cleanup_orphan_attendance(
     old.courier_id,
-    coalesce(old.delivered_at, app.to_kanjo_business_day(old.occurred_at)),
+    app.to_kanjo_business_day(coalesce(old.delivered_at, old.occurred_at)),
     old.id
   );
   return old;
