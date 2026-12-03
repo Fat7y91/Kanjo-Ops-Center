@@ -3,6 +3,7 @@
 import { currencyMoney } from "@/lib/accounts/format";
 import {
   statementClosingLabel,
+  statementDayCountLabel,
   statementOrderCountLabel,
 } from "@/lib/operations/format";
 import { statementTotals } from "@/lib/operations/statement-metrics";
@@ -15,22 +16,33 @@ export function StatementSummary({
 }) {
   const totals = statementTotals(statement.lines);
   const money = (value: number) => currencyMoney(value, statement.currency);
-  const courierOwes = statement.partyType === "courier" && statement.balance > 0;
+  const isCourier = statement.partyType === "courier";
+  const courierOwes = isCourier && statement.balance > 0;
+
   const cards: {
     label: string;
     value: string;
     closing?: boolean;
-  }[] = [
-    { label: "إجمالي المدين", value: money(totals.debit) },
-    { label: "إجمالي الدائن", value: money(totals.credit) },
-  ];
+  }[] = isCourier
+    ? [
+        {
+          label: "إجمالي ما عليه (فروق تحصيل / سداد)",
+          value: money(totals.debit),
+        },
+        {
+          label: "إجمالي ما له (يوميات / أجور / مكافآت)",
+          value: money(totals.credit),
+        },
+        {
+          label: "أيام العمل",
+          value: statementDayCountLabel(statement.workingDays ?? 0),
+        },
+      ]
+    : [
+        { label: "إجمالي المدين", value: money(totals.debit) },
+        { label: "إجمالي الدائن", value: money(totals.credit) },
+      ];
 
-  if (statement.partyType === "courier") {
-    cards.push({
-      label: "أيام العمل",
-      value: String(statement.workingDays ?? 0),
-    });
-  }
   cards.push({
     label: "عدد الطلبات",
     value: statementOrderCountLabel(statement.orderCount),
@@ -47,7 +59,7 @@ export function StatementSummary({
   return (
     <div
       className={`statement-summary ${
-        statement.partyType === "courier" ? "statement-summary-five" : ""
+        isCourier ? "statement-summary-five" : ""
       }`}
     >
       {cards.map((card) => (

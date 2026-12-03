@@ -6,6 +6,7 @@ import { statementFileBase } from "@/lib/exports/file-names";
 import { printWithDocumentTitle } from "@/lib/exports/print-document";
 import {
   statementArabicDate,
+  statementDayCountLabel,
   statementOrderCountLabel,
   statementPrintStamp,
 } from "@/lib/operations/format";
@@ -120,7 +121,9 @@ export function PartyStatementModal({
             {statement.partyType === "courier" ? (
               <div className="statement-meta-item">
                 <span className="statement-meta-label">أيام العمل:</span>
-                <strong>{statement.workingDays ?? 0} أيام</strong>
+                <strong dir="ltr">
+                  {statementDayCountLabel(statement.workingDays ?? 0)}
+                </strong>
               </div>
             ) : null}
             <div className="statement-meta-item">

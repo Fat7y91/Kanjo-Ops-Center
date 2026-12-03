@@ -149,9 +149,55 @@ export function statementLineDescription(
  */
 export function statementOrderCountLabel(count: number): string {
   const value = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
+  if (value === 0) return "0 طلب";
   if (value === 1) return "1 طلب";
-  if (value >= 2 && value <= 10) return `${value} طلبات`;
+  if (value === 2) return "2 طلبان";
+  if (value <= 10) return `${value} طلبات`;
   return `${value} طلب`;
+}
+
+/** The day-divider count swaps in a plain attendance note when there are none. */
+export function statementDayOrderLabel(count: number): string {
+  const value = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
+  if (value === 0) return "حضور يومي فقط (بدون طلبات)";
+  return statementOrderCountLabel(value);
+}
+
+/** Same dual/plural rules as orders, for the `أيام العمل` figure. */
+export function statementDayCountLabel(count: number): string {
+  const value = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
+  if (value === 0) return "0 يوم";
+  if (value === 1) return "1 يوم";
+  if (value === 2) return "2 يومان";
+  if (value <= 10) return `${value} أيام`;
+  return `${value} يوم`;
+}
+
+/** Structured pieces of a courier net-order row, so the cell can show a badge. */
+export type CourierOrderBreakdown = {
+  orderNumber: string | null;
+  value: number;
+  collected: number;
+  cut: number;
+};
+
+/**
+ * Courier rows carry `صافي الطلب: قيمة X − محصّل Y + أجر Z` in the memo. Pull the
+ * three amounts out once so the screen, print and export agree on the breakdown.
+ */
+export function statementCourierOrderBreakdown(
+  line: PartyStatementLine,
+): CourierOrderBreakdown | null {
+  if (!line.memo.includes("صافي الطلب")) return null;
+  const numbers = line.memo.match(/\d+(?:\.\d+)?/g) ?? [];
+  if (numbers.length < 3) return null;
+  const orderNumber = /(\d{4,})/.exec(line.reference)?.[1] ?? line.orderNumber ?? null;
+  return {
+    orderNumber,
+    value: Number(numbers[0]),
+    collected: Number(numbers[1]),
+    cut: Number(numbers[2]),
+  };
 }
 
 export function statementPrintStamp(): string {

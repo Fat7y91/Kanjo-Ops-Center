@@ -111,10 +111,59 @@ test("statementLineParts exposes the courier separately from the sentence", () =
 test("statementOrderCountLabel respects Arabic plural forms", () => {
   assert.equal(operations.statementOrderCountLabel(0), "0 طلب");
   assert.equal(operations.statementOrderCountLabel(1), "1 طلب");
-  assert.equal(operations.statementOrderCountLabel(2), "2 طلبات");
+  assert.equal(operations.statementOrderCountLabel(2), "2 طلبان");
   assert.equal(operations.statementOrderCountLabel(10), "10 طلبات");
   assert.equal(operations.statementOrderCountLabel(11), "11 طلب");
   assert.equal(operations.statementOrderCountLabel(120), "120 طلب");
+});
+
+test("a day with no orders reads as an attendance-only note", () => {
+  assert.equal(
+    operations.statementDayOrderLabel(0),
+    "حضور يومي فقط (بدون طلبات)",
+  );
+  assert.equal(operations.statementDayOrderLabel(3), "3 طلبات");
+});
+
+test("statementDayCountLabel pluralises working days", () => {
+  assert.equal(operations.statementDayCountLabel(1), "1 يوم");
+  assert.equal(operations.statementDayCountLabel(2), "2 يومان");
+  assert.equal(operations.statementDayCountLabel(5), "5 أيام");
+  assert.equal(operations.statementDayCountLabel(15), "15 يوم");
+});
+
+test("a courier net-order row yields a structured breakdown", () => {
+  const breakdown = operations.statementCourierOrderBreakdown({
+    id: "line-b",
+    entryId: "entry-b",
+    date: "2026-11-27",
+    reference: "عملية 153978",
+    memo: "صافي الطلب: قيمة 99.00 − محصّل 118.00 + أجر 14.00",
+    debit: 0,
+    credit: 0,
+    running: 0,
+    orderNumber: "153978",
+  });
+
+  assert.deepEqual(breakdown, {
+    orderNumber: "153978",
+    value: 99,
+    collected: 118,
+    cut: 14,
+  });
+  assert.equal(
+    operations.statementCourierOrderBreakdown({
+      id: "line-c",
+      entryId: "entry-c",
+      date: "2026-11-27",
+      reference: "تسوية",
+      memo: "تسوية",
+      debit: 10,
+      credit: 0,
+      running: 10,
+    }),
+    null,
+  );
 });
 
 test("the exact Cairo clock time is shown without Arabic-Indic digits", () => {
@@ -187,6 +236,10 @@ test("courier days group in chronological order with a net payable", () => {
   );
   assert.equal(groups[0].net, -10);
   assert.equal(groups[0].orderCount, 0);
+  assert.equal(
+    groups[0].orderCountLabel,
+    "حضور يومي فقط (بدون طلبات)",
+  );
   assert.equal(groups[1].orderCount, 1);
   assert.equal(groups[1].net, 172);
   assert.equal(groups[1].orderCountLabel, "1 طلب");

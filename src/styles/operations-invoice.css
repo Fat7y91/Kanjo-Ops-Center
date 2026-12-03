@@ -171,6 +171,8 @@
   width: 100%;
   max-width: 100%;
   overflow: visible;
+  padding-bottom: 6px;
+  scroll-padding-bottom: 12px;
 }
 
 .statement-brand {
@@ -415,47 +417,100 @@
   font-weight: 700;
 }
 
-.statement-table tbody tr:nth-child(even):not(.statement-day-divider) {
+.statement-table tbody tr:nth-child(even):not(.statement-day-row) {
   background: var(--surface-soft);
 }
 
 /* Courier statements read as a daily log: one divider per Cairo business day. */
-.statement-day-divider td {
+.statement-day-row td {
   width: auto !important;
-  padding: 7px 9px;
+  padding: 8px 14px;
   text-align: right;
   white-space: normal !important;
-  border-top: 1px solid rgba(217, 116, 52, 0.55);
-  border-bottom: 1px solid rgba(217, 116, 52, 0.55);
-  background: linear-gradient(
-    270deg,
-    rgba(35, 5, 53, 0.09),
-    rgba(217, 116, 52, 0.16)
-  );
-  color: #3b1254;
+  border-top: 1.5px solid #e6c79c;
+  border-bottom: 1px solid #ede5f5;
+  background: #fbf6ee;
+  color: #230535;
+}
+
+.statement-day-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .statement-day-label {
   font-weight: 800;
+  unicode-bidi: isolate;
 }
 
-.statement-day-fact {
-  margin-inline-start: 14px;
-  font-size: 0.72rem;
-  color: #6b5b78;
+.statement-day-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.statement-day-fact strong {
+.statement-day-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(35, 5, 53, 0.08);
+  color: #3b1254;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statement-day-net {
+  background: #ecfdf5;
+  color: #047857;
   font-variant-numeric: tabular-nums;
 }
 
+.statement-day-net.is-owed {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Order rows: a purple order badge over a muted breakdown line. */
+.statement-order-badge {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #f3ebfb;
+  color: #6c35b6;
+  font-weight: 800;
+}
+
+.statement-order-breakdown {
+  font-size: 0.68rem;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-amount-debit {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.statement-amount-credit {
+  color: #047857;
+  font-weight: 600;
+}
+
+.statement-amount-empty {
+  color: #9aa0a6;
+}
+
 .statement-balance-due {
-  color: #1f7a4d;
+  color: #047857;
   font-weight: 700;
 }
 
 .statement-balance-owed {
-  color: #b42318;
+  color: #b91c1c;
   font-weight: 700;
 }
 
@@ -493,6 +548,12 @@
 .statement-table tfoot td {
   border-top: 2px solid var(--line-strong);
   font-weight: 800;
+}
+
+.statement-table-courier tfoot td {
+  background: #f5f0fa;
+  border-top: 2px solid #6c35b6;
+  padding-bottom: 12px;
 }
 
 /* Statement rows open the voucher for their journal entry. */
@@ -544,9 +605,9 @@
     font-size: 0.66rem;
   }
 
-  .statement-day-fact {
-    display: block;
-    margin: 2px 0 0;
+  .statement-day-bar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 }
 
@@ -658,18 +719,29 @@
     line-height: 1.5;
   }
 
-  .statement-table tbody tr:nth-child(even):not(.statement-day-divider) {
+  .statement-table tbody tr:nth-child(even):not(.statement-day-row) {
     background: #f5f5f5;
   }
 
-  .statement-day-divider td {
-    padding: 3px 6px;
+  .statement-day-row td {
+    padding: 4px 8px;
     background: #f3e9d6 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .statement-day-fact {
+  .statement-day-pill {
+    font-size: 8.5px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .statement-order-badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .statement-order-breakdown {
     font-size: 8.5px;
   }
 

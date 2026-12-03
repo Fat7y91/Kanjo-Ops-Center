@@ -107,8 +107,14 @@ export async function exportStatementExcel(
   const summaryRow = 3 + meta.length;
   const isMerchant = statement.partyType === "merchant";
   const summary: [string, string | number][] = [
-    [isMerchant ? "إجمالي المدين" : "إجمالي عليه", model.debit],
-    [isMerchant ? "إجمالي الدائن" : "إجمالي له", model.credit],
+    [
+      isMerchant ? "إجمالي المدين" : "إجمالي ما عليه (فروق تحصيل / سداد)",
+      model.debit,
+    ],
+    [
+      isMerchant ? "إجمالي الدائن" : "إجمالي ما له (يوميات / أجور / مكافآت)",
+      model.credit,
+    ],
     ["عدد الطلبات", model.orderCountLabel],
     [
       isMerchant ? "الرصيد الختامي" : "الرصيد المستحق للمندوب",

@@ -1,4 +1,4 @@
-import { statementOrderCountLabel } from "./format";
+import { statementDayOrderLabel } from "./format";
 import { round2 } from "./statement-metrics";
 import type { PartyStatementLine } from "./types";
 
@@ -69,7 +69,7 @@ export function statementDayGroups(
         day,
         label: statementDayLabel(day),
         orderCount: 0,
-        orderCountLabel: statementOrderCountLabel(0),
+        orderCountLabel: statementDayOrderLabel(0),
         net: 0,
         lines: [],
       };
@@ -94,7 +94,7 @@ export function statementDayGroups(
       return {
         ...group,
         orderCount: orderKeys.size,
-        orderCountLabel: statementOrderCountLabel(orderKeys.size),
+        orderCountLabel: statementDayOrderLabel(orderKeys.size),
         net: round2(net),
       };
     });

@@ -8,7 +8,10 @@ import {
   currencyMoney,
   shortDate,
 } from "@/lib/accounts/format";
-import { statementLineParts } from "@/lib/operations/format";
+import {
+  statementCourierOrderBreakdown,
+  statementLineParts,
+} from "@/lib/operations/format";
 import {
   statementDayGroups,
   statementPayable,
@@ -42,10 +45,6 @@ function payableText(payable: number, money: Money): string {
 
 function payableClass(payable: number): string {
   return payable < 0 ? "statement-balance-owed" : "statement-balance-due";
-}
-
-function netClass(net: number): string {
-  return net < 0 ? "statement-balance-owed" : "statement-balance-due";
 }
 
 function dayNetText(net: number, money: Money): string {
@@ -86,6 +85,7 @@ function LedgerRow({
   const parts = statementLineParts(line, currency);
   const secondary = parts.tail.replace(/^\s*—\s*/, "").trim();
   const payable = isCourier ? statementPayable(line.running) : line.running;
+  const order = isCourier ? statementCourierOrderBreakdown(line) : null;
 
   return (
     <tr {...rowInteractivity(line, onOpenEntry)}>
@@ -99,25 +99,58 @@ function LedgerRow({
             : shortDate(line.date)}
       </td>
       <td>
-        <span
-          className="statement-desc"
-          title={`${line.reference}${line.memo ? ` — ${line.memo}` : ""}`}
-        >
-          <span className="statement-desc-main">
-            {parts.lead}
-            {parts.courierName ? (
-              <span className="statement-courier">
-                المندوب: {parts.courierName}
-              </span>
+        {order ? (
+          <span className="statement-desc">
+            <span className="statement-order-badge">
+              طلب <bdi dir="ltr">#{order.orderNumber ?? "—"}</bdi>
+            </span>
+            <span className="statement-order-breakdown">
+              قيمة الطلب: <bdi dir="ltr">{money(order.value)}</bdi>
+              {" · "}المحصّل: <bdi dir="ltr">{money(order.collected)}</bdi>
+              {" · "}أجر التوصيل: <bdi dir="ltr">{money(order.cut)}</bdi>
+            </span>
+          </span>
+        ) : (
+          <span
+            className="statement-desc"
+            title={`${line.reference}${line.memo ? ` — ${line.memo}` : ""}`}
+          >
+            <span className="statement-desc-main">
+              {parts.lead}
+              {parts.courierName ? (
+                <span className="statement-courier">
+                  المندوب: {parts.courierName}
+                </span>
+              ) : null}
+            </span>
+            {secondary ? (
+              <span className="statement-desc-sub">{secondary}</span>
             ) : null}
           </span>
-          {secondary ? (
-            <span className="statement-desc-sub">{secondary}</span>
-          ) : null}
-        </span>
+        )}
       </td>
-      <td dir="ltr">{line.debit > 0 ? money(line.debit) : "—"}</td>
-      <td dir="ltr">{line.credit > 0 ? money(line.credit) : "—"}</td>
+      <td dir="ltr">
+        {line.debit > 0 ? (
+          <span className={isCourier ? "statement-amount-debit" : undefined}>
+            {money(line.debit)}
+          </span>
+        ) : (
+          <span className={isCourier ? "statement-amount-empty" : undefined}>
+            —
+          </span>
+        )}
+      </td>
+      <td dir="ltr">
+        {line.credit > 0 ? (
+          <span className={isCourier ? "statement-amount-credit" : undefined}>
+            {money(line.credit)}
+          </span>
+        ) : (
+          <span className={isCourier ? "statement-amount-empty" : undefined}>
+            —
+          </span>
+        )}
+      </td>
       <td dir="ltr" className={isCourier ? payableClass(payable) : undefined}>
         {isCourier ? payableText(payable, money) : money(payable)}
       </td>
@@ -138,16 +171,26 @@ function DayGroup({
 }) {
   return (
     <>
-      <tr className="statement-day-divider">
+      <tr className="statement-day-row">
         <td colSpan={5}>
-          <span className="statement-day-label">{group.label}</span>
-          <span className="statement-day-fact">{group.orderCountLabel}</span>
-          <span className="statement-day-fact">
-            صافي اليوم:{" "}
-            <strong className={netClass(group.net)}>
-              {dayNetText(group.net, money)}
-            </strong>
-          </span>
+          <div className="statement-day-bar">
+            <span className="statement-day-label">{group.label}</span>
+            <span className="statement-day-pills">
+              <span
+                className="statement-day-pill"
+                dir={group.orderCount > 0 ? "ltr" : "rtl"}
+              >
+                {group.orderCountLabel}
+              </span>
+              <span
+                className={`statement-day-pill statement-day-net${
+                  group.net < 0 ? " is-owed" : ""
+                }`}
+              >
+                صافي اليوم: {dayNetText(group.net, money)}
+              </span>
+            </span>
+          </div>
         </td>
       </tr>
       {group.lines.map((line) => (
