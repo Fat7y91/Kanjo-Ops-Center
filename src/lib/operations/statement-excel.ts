@@ -12,7 +12,7 @@ const SOFT = "FFF7F2FA";
 const LINE = "FFE4D9EC";
 
 const MERCHANT_WIDTHS = [22, 40, 22, 16, 16, 18];
-const COURIER_WIDTHS = [22, 52, 16, 16, 18];
+const COURIER_WIDTHS = [14, 62, 20, 20, 24];
 
 export async function exportStatementExcel(
   statement: PartyStatement,
@@ -105,14 +105,19 @@ export async function exportStatementExcel(
   });
 
   const summaryRow = 3 + meta.length;
+  const isMerchant = statement.partyType === "merchant";
   const summary: [string, string | number][] = [
-    ["إجمالي المدين", model.debit],
-    ["إجمالي الدائن", model.credit],
+    [isMerchant ? "إجمالي المدين" : "إجمالي عليه", model.debit],
+    [isMerchant ? "إجمالي الدائن" : "إجمالي له", model.credit],
     ["عدد الطلبات", model.orderCountLabel],
-    ["الرصيد الختامي", model.closing],
+    [
+      isMerchant ? "الرصيد الختامي" : "الرصيد المستحق للمندوب",
+      model.closing,
+    ],
   ];
   summary.forEach(([label, value], index) => {
     const row = sheet.getRow(summaryRow + index);
+    const isClosing = index === summary.length - 1;
     row.getCell(1).value = label;
     row.getCell(2).value = value;
     row.getCell(1).font = { name: "Cairo", bold: true, color: { argb: PURPLE } };
@@ -121,12 +126,12 @@ export async function exportStatementExcel(
     row.getCell(1).fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: label === "الرصيد الختامي" ? "FFFDF3DC" : SOFT },
+      fgColor: { argb: isClosing ? "FFFDF3DC" : SOFT },
     };
     row.getCell(2).fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: label === "الرصيد الختامي" ? "FFFDF3DC" : SOFT },
+      fgColor: { argb: isClosing ? "FFFDF3DC" : SOFT },
     };
   });
 
@@ -151,8 +156,43 @@ export async function exportStatementExcel(
   });
   header.height = 24;
 
+  const dayHeaders = model.dayHeaders ?? [];
+  let cursor = tableStart + 1;
+  let divider = 0;
+
   model.rows.forEach((values, rowIndex) => {
-    const row = sheet.getRow(tableStart + 1 + rowIndex);
+    while (
+      divider < dayHeaders.length &&
+      dayHeaders[divider]!.index === rowIndex
+    ) {
+      const day = dayHeaders[divider]!;
+      sheet.mergeCells(`A${cursor}:${lastColumn}${cursor}`);
+      const dayRow = sheet.getRow(cursor);
+      const net = day.net;
+      dayRow.getCell(1).value = `${day.label} · ${day.orderCountLabel} · صافي اليوم: ${
+        net < 0 ? "-" : "+"
+      }${Math.abs(net).toFixed(2)}`;
+      dayRow.getCell(1).font = {
+        name: "Cairo",
+        bold: true,
+        color: { argb: PURPLE },
+      };
+      dayRow.getCell(1).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF3E9D6" },
+      };
+      dayRow.getCell(1).alignment = { horizontal: "right", vertical: "middle" };
+      dayRow.getCell(1).border = {
+        top: { style: "thin", color: { argb: GOLD } },
+        bottom: { style: "thin", color: { argb: GOLD } },
+      };
+      dayRow.height = 20;
+      cursor += 1;
+      divider += 1;
+    }
+
+    const row = sheet.getRow(cursor);
     row.values = values;
     row.eachCell((cell, column) => {
       const isAmount = column >= model.amountStart;
@@ -174,9 +214,10 @@ export async function exportStatementExcel(
         };
       }
     });
+    cursor += 1;
   });
 
-  const totalRow = sheet.getRow(tableStart + model.rows.length + 1);
+  const totalRow = sheet.getRow(cursor);
   totalRow.values = model.totals;
   totalRow.eachCell((cell, column) => {
     const isAmount = column >= model.amountStart;

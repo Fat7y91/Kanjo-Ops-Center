@@ -48,6 +48,32 @@ export function statementDay(value: string): string {
   return value.slice(0, 10);
 }
 
+const CAIRO_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * The Cairo calendar day of a timestamp (`YYYY-MM-DD`).
+ *
+ * Journal entry dates are stored as the UTC date of the operation, which puts
+ * an order delivered just after midnight on the previous day. Statements group
+ * and sort by this true local day so a late-night order joins the right day.
+ */
+export function cairoDay(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return statementDay(value);
+  const parts = CAIRO_DAY.formatToParts(date);
+  const part = (type: string) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+  return year && month && day ? `${year}-${month}-${day}` : statementDay(value);
+}
+
 export function withinStatementRange(
   day: string,
   range: StatementRange | null | undefined,

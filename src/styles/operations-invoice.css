@@ -242,6 +242,7 @@
 .statement-meta-item strong {
   min-width: 0;
   overflow-wrap: anywhere;
+  unicode-bidi: isolate;
 }
 
 .statement-meta-period {
@@ -294,10 +295,15 @@
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  unicode-bidi: isolate;
 }
 
 .statement-summary-closing {
   border-color: #d4a017 !important;
+}
+
+.statement-summary-owed strong {
+  color: #b42318;
 }
 
 .statement-table {
@@ -409,8 +415,79 @@
   font-weight: 700;
 }
 
-.statement-table tbody tr:nth-child(even) {
+.statement-table tbody tr:nth-child(even):not(.statement-day-divider) {
   background: var(--surface-soft);
+}
+
+/* Courier statements read as a daily log: one divider per Cairo business day. */
+.statement-day-divider td {
+  width: auto !important;
+  padding: 7px 9px;
+  text-align: right;
+  white-space: normal !important;
+  border-top: 1px solid rgba(217, 116, 52, 0.55);
+  border-bottom: 1px solid rgba(217, 116, 52, 0.55);
+  background: linear-gradient(
+    270deg,
+    rgba(35, 5, 53, 0.09),
+    rgba(217, 116, 52, 0.16)
+  );
+  color: #3b1254;
+}
+
+.statement-day-label {
+  font-weight: 800;
+}
+
+.statement-day-fact {
+  margin-inline-start: 14px;
+  font-size: 0.72rem;
+  color: #6b5b78;
+}
+
+.statement-day-fact strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-balance-due {
+  color: #1f7a4d;
+  font-weight: 700;
+}
+
+.statement-balance-owed {
+  color: #b42318;
+  font-weight: 700;
+}
+
+/* Courier headers are longer, so wrap them instead of squeezing the amounts. */
+.statement-table-courier th:nth-child(1),
+.statement-table-courier td:nth-child(1) {
+  width: 12%;
+  text-align: center;
+}
+
+.statement-table-courier th:nth-child(2),
+.statement-table-courier td:nth-child(2) {
+  width: 40%;
+}
+
+.statement-table-courier th:nth-child(3),
+.statement-table-courier td:nth-child(3),
+.statement-table-courier th:nth-child(4),
+.statement-table-courier td:nth-child(4) {
+  width: 16%;
+}
+
+.statement-table-courier th:nth-child(5),
+.statement-table-courier td:nth-child(5) {
+  width: 16%;
+}
+
+.statement-table-courier th {
+  white-space: normal;
+  line-height: 1.3;
+  text-align: center;
+  vertical-align: bottom;
 }
 
 .statement-table tfoot td {
@@ -461,6 +538,15 @@
 @media (max-width: 680px) {
   .statement-summary-five {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statement-table-courier {
+    font-size: 0.66rem;
+  }
+
+  .statement-day-fact {
+    display: block;
+    margin: 2px 0 0;
   }
 }
 
@@ -572,8 +658,23 @@
     line-height: 1.5;
   }
 
-  .statement-table tbody tr:nth-child(even) {
+  .statement-table tbody tr:nth-child(even):not(.statement-day-divider) {
     background: #f5f5f5;
+  }
+
+  .statement-day-divider td {
+    padding: 3px 6px;
+    background: #f3e9d6 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .statement-day-fact {
+    font-size: 8.5px;
+  }
+
+  .statement-table-courier th {
+    font-size: 8.5px;
   }
 
   .statement-table tr {

@@ -2,18 +2,16 @@
 
 import { Modal } from "@/components/field-ops/modal";
 import { Button } from "@/components/ui/button";
-import { cairoDateTime, currencyMoney, shortDate } from "@/lib/accounts/format";
 import { statementFileBase } from "@/lib/exports/file-names";
 import { printWithDocumentTitle } from "@/lib/exports/print-document";
 import {
   statementArabicDate,
-  statementLineParts,
   statementOrderCountLabel,
   statementPrintStamp,
 } from "@/lib/operations/format";
-import { statementTotals } from "@/lib/operations/statement-metrics";
 import type { PartyStatement } from "@/lib/operations/types";
 
+import { StatementLedger } from "./statement-ledger";
 import { StatementSummary } from "./statement-summary";
 import { useStatementExcel } from "./use-statement-excel";
 
@@ -54,11 +52,8 @@ export function PartyStatementModal({
 }: PartyStatementModalProps) {
   const excel = useStatementExcel();
   const currency = statement?.currency ?? "EGP";
-  const money = (value: number) => currencyMoney(value, currency);
-  const totals = statementTotals(statement?.lines ?? []);
   const firstDate = statement?.lines[0]?.date;
   const lastDate = statement?.lines.at(-1)?.date;
-  const balance = statement?.balance ?? 0;
   const period = statement?.period;
   const periodText =
     period?.from || period?.to
@@ -130,7 +125,7 @@ export function PartyStatementModal({
             ) : null}
             <div className="statement-meta-item">
               <span className="statement-meta-label">عدد الطلبات:</span>
-              <strong>{statementOrderCountLabel(statement.orderCount)}</strong>
+              <strong dir="ltr">{statementOrderCountLabel(statement.orderCount)}</strong>
             </div>
             <div className="statement-meta-period">
               <span className="statement-meta-label">الفترة:</span>
@@ -153,81 +148,7 @@ export function PartyStatementModal({
           {statement.lines.length === 0 ? (
             <p className="muted">لا توجد حركات على هذا الحساب بعد.</p>
           ) : (
-            <table className="breakdown-journal statement-table">
-              <thead>
-                <tr>
-                  <th>التاريخ والوقت</th>
-                  <th>المرجع</th>
-                  <th>مدين</th>
-                  <th>دائن</th>
-                  <th>الرصيد</th>
-                </tr>
-              </thead>
-              <tbody>
-                {statement.lines.map((line) => {
-                  const parts = statementLineParts(line, currency);
-                  const secondary = parts.tail.replace(/^\s*—\s*/, "").trim();
-                  return (
-                    <tr
-                      key={line.id}
-                      className={onOpenEntry ? "statement-row-clickable" : undefined}
-                      onClick={onOpenEntry ? () => onOpenEntry(line.entryId) : undefined}
-                      onKeyDown={
-                        onOpenEntry
-                          ? (event) => {
-                              if (event.key === "Enter" || event.key === " ") {
-                                event.preventDefault();
-                                onOpenEntry(line.entryId);
-                              }
-                            }
-                          : undefined
-                      }
-                      tabIndex={onOpenEntry ? 0 : undefined}
-                      role={onOpenEntry ? "button" : undefined}
-                      aria-label={
-                        onOpenEntry ? `عرض تفاصيل حركة ${line.reference}` : undefined
-                      }
-                    >
-                      <td className="statement-when">
-                        {line.occurredAt
-                          ? cairoDateTime(line.occurredAt)
-                          : shortDate(line.date)}
-                      </td>
-                      <td>
-                        <span
-                          className="statement-desc"
-                          title={`${line.reference}${line.memo ? ` — ${line.memo}` : ""}`}
-                        >
-                          <span className="statement-desc-main">
-                            {parts.lead}
-                            {parts.courierName ? (
-                              <span className="statement-courier">
-                                المندوب: {parts.courierName}
-                              </span>
-                            ) : null}
-                          </span>
-                          {secondary ? (
-                            <span className="statement-desc-sub">{secondary}</span>
-                          ) : null}
-                        </span>
-                      </td>
-                      <td dir="ltr">{line.debit > 0 ? money(line.debit) : "—"}</td>
-                      <td dir="ltr">{line.credit > 0 ? money(line.credit) : "—"}</td>
-                      <td dir="ltr">{money(line.running)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td className="statement-total-label">الإجمالي</td>
-                  <td />
-                  <td dir="ltr">{money(totals.debit)}</td>
-                  <td dir="ltr">{money(totals.credit)}</td>
-                  <td dir="ltr">{money(balance)}</td>
-                </tr>
-              </tfoot>
-            </table>
+            <StatementLedger statement={statement} onOpenEntry={onOpenEntry} />
           )}
 
           <footer className="statement-signoff">

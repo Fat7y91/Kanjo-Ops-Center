@@ -10,6 +10,9 @@ const accounts = loadTsModule(
 const operations = loadTsModule(
   path.join(projectRoot, "src/lib/operations/format.ts"),
 );
+const days = loadTsModule(
+  path.join(projectRoot, "src/lib/operations/statement-days.ts"),
+);
 
 /**
  * The statement row must let a merchant match a POS order at a glance, so the
@@ -138,4 +141,59 @@ test("a courier order row keeps its net-order breakdown", () => {
   });
 
   assert.ok(text.startsWith("طلب #149250 (قيمة 260"));
+});
+
+test("courier days group in chronological order with a net payable", () => {
+  const groups = days.statementDayGroups([
+    {
+      id: "a",
+      entryId: "e-a",
+      date: "2026-11-24",
+      businessDay: "2026-11-24",
+      reference: "حضور يومي",
+      memo: "الحضور اليومي",
+      debit: 0,
+      credit: 165,
+      running: -165,
+    },
+    {
+      id: "b",
+      entryId: "e-b",
+      date: "2026-11-24",
+      businessDay: "2026-11-24",
+      reference: "عملية 150981",
+      memo: "صافي الطلب: قيمة 120.00 − محصّل 139.00 + أجر 7.00",
+      debit: 0,
+      credit: 7,
+      running: -172,
+      orderNumber: "150981",
+    },
+    {
+      id: "c",
+      entryId: "e-c",
+      date: "2026-11-23",
+      businessDay: "2026-11-23",
+      reference: "تسوية",
+      memo: "تسوية",
+      debit: 10,
+      credit: 0,
+      running: -162,
+    },
+  ]);
+
+  assert.deepEqual(
+    groups.map((group) => group.day),
+    ["2026-11-23", "2026-11-24"],
+  );
+  assert.equal(groups[0].net, -10);
+  assert.equal(groups[0].orderCount, 0);
+  assert.equal(groups[1].orderCount, 1);
+  assert.equal(groups[1].net, 172);
+  assert.equal(groups[1].orderCountLabel, "1 طلب");
+  assert.match(groups[1].label, /24 نوفمبر 2026/);
+});
+
+test("courier payable is positive when Kanjo owes the courier", () => {
+  assert.equal(days.statementPayable(-1262.79), 1262.79);
+  assert.equal(days.statementPayable(50), -50);
 });

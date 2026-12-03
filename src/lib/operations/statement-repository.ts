@@ -9,6 +9,8 @@ const FACT_BATCH_SIZE = 100;
 export type OperationStatementFact = {
   orderNumber: string;
   occurredAt: string;
+  /** Exact delivery timestamp; drives the true cash day on the statement. */
+  deliveredAt: string | null;
   orderValueMinor: number;
   commissionPercent: number | null;
   /** Assigned courier, joined to the roster for a human-readable name. */
@@ -21,6 +23,7 @@ type OperationFactRow = {
   id: string;
   order_id: string;
   occurred_at: string;
+  delivered_at?: string | null;
   order_value_minor: number | string;
   commission_percent: number | string | null;
   courier_id?: string | null;
@@ -160,8 +163,8 @@ export async function listOperationStatementFacts(
       .from("operation_logs")
       .select(
         withCourier
-          ? "id,order_id,occurred_at,order_value_minor,commission_percent,courier_id"
-          : "id,order_id,occurred_at,order_value_minor,commission_percent",
+          ? "id,order_id,occurred_at,delivered_at,order_value_minor,commission_percent,courier_id"
+          : "id,order_id,occurred_at,delivered_at,order_value_minor,commission_percent",
       )
       .in("id", batch)
       .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
@@ -188,6 +191,7 @@ export async function listOperationStatementFacts(
       facts.set(row.id, {
         orderNumber: row.order_id,
         occurredAt: row.occurred_at,
+        deliveredAt: row.delivered_at ?? null,
         orderValueMinor: Number(row.order_value_minor),
         commissionPercent: row.commission_percent === null ? null : percent,
         courierId: row.courier_id ?? null,

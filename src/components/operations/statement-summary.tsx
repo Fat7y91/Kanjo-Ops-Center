@@ -15,6 +15,7 @@ export function StatementSummary({
 }) {
   const totals = statementTotals(statement.lines);
   const money = (value: number) => currencyMoney(value, statement.currency);
+  const courierOwes = statement.partyType === "courier" && statement.balance > 0;
   const cards: {
     label: string;
     value: string;
@@ -52,7 +53,12 @@ export function StatementSummary({
       {cards.map((card) => (
         <div
           key={card.label}
-          className={card.closing ? "statement-summary-closing" : undefined}
+          className={[
+            card.closing ? "statement-summary-closing" : "",
+            card.closing && courierOwes ? "statement-summary-owed" : "",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined}
         >
           <span>{card.label}</span>
           <strong dir="ltr">{card.value}</strong>

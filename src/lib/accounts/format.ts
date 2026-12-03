@@ -66,3 +66,9 @@ export function cairoDateTime(iso: string): string {
   if (Number.isNaN(date.getTime())) return "—";
   return `${CAIRO_DATE.format(date)} · ${CAIRO_TIME.format(date)}`;
 }
+
+/** Just the Cairo clock time, e.g. `05:41 م`, for a compact statement column. */
+export function cairoTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "—" : CAIRO_TIME.format(date);
+}

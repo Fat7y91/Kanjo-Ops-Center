@@ -143,6 +143,8 @@ export type PartyStatementLine = {
   id: string;
   entryId: string;
   date: string;
+  /** True Cairo business day (`YYYY-MM-DD`) used for day-by-day grouping. */
+  businessDay?: string;
   reference: string;
   memo: string;
   debit: number;

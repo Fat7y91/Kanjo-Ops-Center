@@ -84,14 +84,14 @@ test("a merchant order with no recorded courier shows a neutral cell", () => {
   assert.equal(sheet.rows[0][2], "—");
 });
 
-test("courier sheets keep the five-column layout and net-order memo", () => {
+test("courier sheets read as a daily log with payable balances", () => {
   const sheet = model.buildStatementSheet({
     accountId: "account-2",
     partyType: "courier",
     partyId: "courier-1",
     partyName: "يوسف علي",
     currency: "EGP",
-    balance: 38,
+    balance: -38,
     orderCount: 1,
     openingBalance: 0,
     workingDays: 4,
@@ -101,20 +101,33 @@ test("courier sheets keep the five-column layout and net-order memo", () => {
         id: "line-3",
         entryId: "entry-3",
         date: "2026-11-19",
+        businessDay: "2026-11-19",
         reference: "عملية 149250",
         memo: "صافي الطلب: قيمة 260.00 − محصّل 229.00 + أجر 7.00",
         debit: 0,
         credit: 38,
         running: -38,
         orderNumber: "149250",
+        occurredAt: "2026-11-19T18:15:00Z",
       },
     ],
   });
 
-  assert.deepEqual(sheet.headers, ["التاريخ", "المرجع", "مدين", "دائن", "الرصيد"]);
+  assert.deepEqual(sheet.headers, [
+    "الوقت",
+    "البيان والتفاصيل",
+    "عليه (فرق تحصيل / سداد)",
+    "له (يومية / أجر / مكافأة)",
+    "الرصيد المستحق للمندوب",
+  ]);
   assert.equal(sheet.amountStart, 3);
-  assert.ok(String(sheet.rows[0][1]).includes("صافي الطلب"));
+  assert.equal(sheet.referenceColumn, 2);
   assert.ok(String(sheet.rows[0][1]).includes("149250"));
+  assert.ok(String(sheet.rows[0][0]).includes("م"));
+  assert.equal(sheet.rows[0][4], 38);
   assert.equal(sheet.orderCountLabel, "1 طلب");
+  assert.equal(sheet.dayHeaders.length, 1);
+  assert.equal(sheet.dayHeaders[0].index, 0);
   assert.equal(sheet.totals.length, 5);
+  assert.equal(sheet.totals[4], 38);
 });

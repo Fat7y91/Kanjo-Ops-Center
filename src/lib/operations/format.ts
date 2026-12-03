@@ -91,7 +91,11 @@ export function statementLineParts(
     line.memo.includes("الحضور اليومي") ||
     line.reference.startsWith("حضور يومي")
   ) {
-    return { lead: `حضور يومي (${line.date})`, courierName: null, tail: "" };
+    return {
+      lead: `حضور يومي · ${statementArabicDate(line.businessDay || line.date)}`,
+      courierName: null,
+      tail: "",
+    };
   }
 
   if (line.memo.includes("صافي الطلب")) {
