@@ -1,0 +1,110 @@
+/* Contract register surfaces: search/filter toolbar above the table. */
+
+.contracts-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 260px) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.contracts-toolbar-count {
+  justify-self: end;
+}
+
+/* Contract version picker: two executive cards on the preview click. */
+.contract-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contract-preview-grid .contract-preview-card {
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 196px;
+  padding: 20px;
+  text-align: start;
+  border: 1.5px solid #e5e0ee;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #230535;
+  box-shadow: 0 14px 34px -22px rgba(35, 5, 53, 0.35);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.contract-preview-grid .contract-preview-card:hover,
+.contract-preview-grid .contract-preview-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #6c35b6;
+  background: #ffffff;
+  color: #230535;
+  box-shadow: 0 20px 44px -22px rgba(35, 5, 53, 0.42);
+}
+
+.contract-preview-grid .contract-preview-card--lite:hover,
+.contract-preview-grid .contract-preview-card--lite:focus-visible {
+  border-color: #d97434;
+}
+
+.contract-preview-card__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f5f0fa;
+  color: #5b21b6;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.contract-preview-card--lite .contract-preview-card__tag {
+  background: #fef3e7;
+  color: #b45309;
+}
+
+.contract-preview-card__title {
+  color: #230535;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.contract-preview-card__desc {
+  color: #4b5563;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.contract-preview-card__cta {
+  margin-top: auto;
+  color: #5b21b6;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.contract-preview-card--lite .contract-preview-card__cta {
+  color: #c2591a;
+}
+
+@media (max-width: 720px) {
+  .contracts-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .contracts-toolbar-count {
+    justify-self: start;
+  }
+
+  .contract-preview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contract-preview-grid .contract-preview-card {
+    min-height: 0;
+  }
+}
