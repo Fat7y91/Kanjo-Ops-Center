@@ -51,6 +51,18 @@ export const FINANCE_MODULES: readonly ModuleDefinition[] = [
     icon: "operations",
   },
   {
+    // Profit plans: the pricing engine that turns a partner's delivered orders
+    // into earnings. Viewing is separate from editing so an operations lead can
+    // audit rates without changing them.
+    href: "/couriers/plans",
+    label: "خطط الأرباح",
+    shortLabel: "الخطط",
+    description: "خطط أرباح المناديب وقواعد المناطق وأسعار ما قبل الهدف وبعده.",
+    permission: "view_courier_plans",
+    alsoGrantedBy: ["manage_courier_plans"],
+    icon: "operations",
+  },
+  {
     // Custody register: riders are onboarded once and receive a printed
     // receipt for the equipment and cash they carry. The same courier grants
     // open the surface so an operator who manages partners can issue custody.
