@@ -23,6 +23,7 @@ const migrationsDir = path.join(root, "supabase/migrations");
 function migrationSql() {
   return readdirSync(migrationsDir)
     .filter((name) => name.endsWith(".sql"))
+    .sort()
     .map((name) => readFileSync(path.join(migrationsDir, name), "utf8"))
     .join("\n");
 }
@@ -36,11 +37,22 @@ function lastFunctionBody(sql, name) {
   let last = "";
   let index = sql.indexOf(marker);
   while (index !== -1) {
-    const bodyStart = sql.indexOf("$$", index);
-    const bodyEnd = sql.indexOf("$$", bodyStart + 2);
-    if (bodyStart === -1 || bodyEnd === -1) break;
-    last = sql.slice(bodyStart + 2, bodyEnd);
-    index = sql.indexOf(marker, bodyEnd + 2);
+    // The body may be wrapped in `$$ … $$` or the named `$function$ … $function$`.
+    const dollar = /\$([a-z_]*)\$/g;
+    dollar.lastIndex = index;
+    const open = dollar.exec(sql);
+    let body = "";
+    if (open) {
+      const tag = open[0];
+      const bodyStart = open.index + tag.length;
+      const bodyEnd = sql.indexOf(tag, bodyStart);
+      if (bodyEnd !== -1) body = sql.slice(bodyStart, bodyEnd);
+      index = bodyEnd === -1 ? -1 : sql.indexOf(marker, bodyEnd + tag.length);
+    } else {
+      index = sql.indexOf(marker, index + marker.length);
+    }
+    if (!body) continue;
+    last = body;
   }
   return last;
 }
@@ -55,6 +67,38 @@ test("post_settlement rejects non-EGP party accounts", () => {
   const body = lastFunctionBody(strip(migrationSql()), "post_settlement");
   assert.match(body, /SETTLEMENT_EGP_ONLY/);
   assert.match(body, /acct\.currency\s*<>\s*'EGP'/);
+});
+
+test("post_partial_settlement posts to the EGP bank account", () => {
+  const body = lastFunctionBody(strip(migrationSql()), "post_partial_settlement");
+  assert.match(body, /system_account\('1000'\)/);
+  assert.doesNotMatch(body, /system_account\('1000-SAR'\)/);
+});
+
+test("post_partial_settlement rejects non-EGP party accounts", () => {
+  const body = lastFunctionBody(strip(migrationSql()), "post_partial_settlement");
+  assert.match(body, /SETTLEMENT_EGP_ONLY/);
+  assert.match(body, /acct\.currency\s*<>\s*'EGP'/);
+});
+
+test("settlement direction follows the party balance sign", () => {
+  for (const name of ["post_settlement", "post_partial_settlement"]) {
+    const body = lastFunctionBody(strip(migrationSql()), name);
+    // Credit balance (Kanjo owes): debit the party, credit the bank.
+    const payable = body.indexOf("if bal < 0 then");
+    assert.ok(payable !== -1, `${name} must branch on the balance sign`);
+    // Debit balance (party owes): debit the bank, credit the receivable.
+    assert.match(body, /تحصيل/, `${name} must have a collection branch`);
+  }
+});
+
+test("manual adjustments never touch a bank account", () => {
+  const body = lastFunctionBody(strip(migrationSql()), "post_manual_adjustment");
+  assert.doesNotMatch(body, /system_account\('1000'\)/);
+  assert.doesNotMatch(body, /system_account\('1000-SAR'\)/);
+  assert.match(body, /system_account\('5110'\)|'5110'/);
+  assert.match(body, /system_account\('5210'\)|'5210'/);
+  assert.match(body, /system_account\('4900'\)|'4900'/);
 });
 
 test("post_bank_movement rejects non-EGP bank accounts", () => {
