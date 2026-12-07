@@ -3,7 +3,7 @@ import "server-only";
 import { isMissingSchemaObject } from "@/lib/db/supabase/errors";
 import { getSupabaseServerClient } from "@/lib/db/supabase/server";
 
-import { matchKey } from "./orders-import";
+import { partyKey } from "./orders-import";
 import type { CourierOption, CouponOption, MerchantOption } from "./types";
 
 const READ_TIMEOUT_MS = 6_000;
@@ -46,6 +46,32 @@ export async function listCouriers(): Promise<CourierOption[]> {
   return ((data ?? []) as unknown as CourierRow[]).map((row) => ({
     id: row.id,
     displayName: row.display_name?.trim() || "مندوب",
+    active: row.active,
+  }));
+}
+
+/**
+ * Every courier that may appear in a historical CSV, active or suspended.
+ *
+ * The import roster is a name→id lookup, not a picker: a suspended partner
+ * stops earning a plan, but rows from before the suspension must still resolve
+ * to the same record instead of being re-created as a duplicate placeholder.
+ */
+async function listAllCouriersForRoster(): Promise<CourierRow[]> {
+  const client = getSupabaseServerClient();
+  const { data, error } = await client
+    .schema("app")
+    .from("couriers")
+    .select("id,display_name,active")
+    .order("display_name", { ascending: true })
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+
+  if (error && isMissingSchemaObject(error)) return [];
+  if (error) throw error;
+
+  return ((data ?? []) as unknown as CourierRow[]).map((row) => ({
+    id: row.id,
+    display_name: row.display_name?.trim() || "مندوب",
     active: row.active,
   }));
 }
@@ -118,18 +144,18 @@ export async function loadImportRoster(): Promise<{
 }> {
   const [merchants, couriers] = await Promise.all([
     listMerchantOptions(),
-    listCouriers(),
+    listAllCouriersForRoster(),
   ]);
 
   const merchantMap = new Map<string, string>();
   for (const merchant of merchants) {
-    const key = matchKey(merchant.name);
+    const key = partyKey(merchant.name);
     if (key && !merchantMap.has(key)) merchantMap.set(key, merchant.id);
   }
 
   const courierMap = new Map<string, string>();
   for (const courier of couriers) {
-    const key = matchKey(courier.displayName);
+    const key = partyKey(courier.display_name);
     if (key && !courierMap.has(key)) courierMap.set(key, courier.id);
   }
 

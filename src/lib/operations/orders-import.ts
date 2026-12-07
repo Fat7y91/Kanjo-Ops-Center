@@ -133,12 +133,13 @@ export type ImportOptions = {
 export {
   normalizeDigits,
   matchKey,
+  partyKey,
   field,
   parseAmount,
   parseFee,
 } from "@/lib/import/csv";
 
-import { clean, field, matchKey, parseAmount, parseFee } from "@/lib/import/csv";
+import { clean, field, matchKey, parseAmount, parseFee, partyKey } from "@/lib/import/csv";
 import { parseCairoTimestamp } from "@/lib/import/csv-time";
 
 const COD_LABELS = [
@@ -254,8 +255,8 @@ export function planImport(
     const courierName = clean(
       field(row, "delivery_partner", "deliveryPartner", "courier", "courier_name", "courierName", "المندوب", "اسم المندوب"),
     );
-    const merchantId = roster.merchants.get(matchKey(merchantName));
-    const rosterCourierId = roster.couriers.get(matchKey(courierName));
+    const merchantId = roster.merchants.get(partyKey(merchantName));
+    const rosterCourierId = roster.couriers.get(partyKey(courierName));
 
     if (!merchantId) {
       issues.push({

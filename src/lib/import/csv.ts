@@ -7,6 +7,8 @@
  * write can never disagree about how a value was read.
  */
 
+import { normalizeSearchText } from "@/lib/search/normalize";
+
 /** Arabic-Indic digits to Western, so a spreadsheet locale cannot break amounts. */
 export function normalizeDigits(value: string): string {
   return value
@@ -21,6 +23,17 @@ export function normalizeDigits(value: string): string {
 /** Trims, collapses internal whitespace, and lowercases for matching. */
 export function matchKey(value: string): string {
   return normalizeDigits(value).trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Forgiving key for matching a party (merchant, courier) named in a file to the
+ * roster. On top of {@link matchKey} it folds Arabic spelling variants that a
+ * spreadsheet or a person may disagree on — hamza forms (`أ إ آ ٱ` → `ا`), alef
+ * maqsura (`ى` → `ي`), teh marbuta (`ة` → `ه`), tatweel and diacritics — so a
+ * minor spelling or spacing difference never spawns an "unknown party" prompt.
+ */
+export function partyKey(value: string): string {
+  return normalizeSearchText(normalizeDigits(value));
 }
 
 /** Reads a cell as trimmed text; numbers keep their literal form. */

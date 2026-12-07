@@ -16,12 +16,12 @@ const importer = loadTsModule(
 
 const roster = {
   merchants: new Map([
-    ["مطعم النور", "m-1"],
-    ["كافيه روما", "m-2"],
+    [importer.partyKey("مطعم النور"), "m-1"],
+    [importer.partyKey("كافيه روما"), "m-2"],
   ]),
   couriers: new Map([
-    ["أحمد سيد", "c-1"],
-    ["محمد علي", "c-2"],
+    [importer.partyKey("أحمد سيد"), "c-1"],
+    [importer.partyKey("محمد علي"), "c-2"],
   ]),
 };
 
@@ -356,4 +356,18 @@ test("an unresolved unknown courier stays excluded from the write set", () => {
   assert.deepEqual(plan.unknownCouriers, [
     { name: "عبد الرحمن الحلبي", rows: 1 },
   ]);
+});
+
+test("Arabic spelling and spacing variants resolve to the same parties", () => {
+  const variants = [
+    row({ vendor: "مطعم   النور", delivery_partner: "احمد سيد" }),
+    row({ order_id: "ORD-2", vendor: "مطعم النور", delivery_partner: "احمد  سيد" }),
+  ];
+  const plan = importer.planImport(variants, roster);
+  assert.equal(plan.issues.length, 0);
+  assert.equal(plan.candidates.length, 2);
+  assert.equal(plan.candidates[0].merchantId, "m-1");
+  assert.equal(plan.candidates[0].courierId, "c-1");
+  assert.equal(plan.candidates[1].merchantId, "m-1");
+  assert.equal(plan.candidates[1].courierId, "c-1");
 });
