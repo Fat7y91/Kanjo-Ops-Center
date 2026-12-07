@@ -4,6 +4,10 @@ import { isMissingSchemaObject } from "@/lib/db/supabase/errors";
 import { getSupabaseServerClient } from "@/lib/db/supabase/server";
 
 import { partyKey } from "./orders-import";
+import {
+  buildMerchantRoster,
+  type MerchantRosterRow,
+} from "./merchant-roster";
 import type { CourierOption, CouponOption, MerchantOption } from "./types";
 
 const READ_TIMEOUT_MS = 6_000;
@@ -76,19 +80,25 @@ async function listAllCouriersForRoster(): Promise<CourierRow[]> {
   }));
 }
 
-export async function listMerchantOptions(): Promise<MerchantOption[]> {
+/**
+ * Every merchant that may appear in a historical CSV, archived ones excluded.
+ *
+ * Carries the contract columns the roster needs to pick a canonical row when a
+ * name was entered more than once (a stale zero-rate duplicate next to the
+ * signed contract). Ordering by id would otherwise pick the duplicate and post
+ * the order — and its commission — to the wrong counterparty.
+ */
+async function listMerchantsForRoster(): Promise<MerchantRosterRow[]> {
   const client = getSupabaseServerClient();
-  // The directory reads the whole book, so the import roster must too: a fixed
-  // cap would silently drop the tail of the alphabet and reject merchants the
-  // operator can plainly see on the directory screen.
   const pageSize = 1000;
-  const all: { id: string; name: string }[] = [];
+  const all: MerchantRosterRow[] = [];
 
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await client
       .schema("app")
       .from("merchants")
-      .select("id,name")
+      .select("id,name,contract_state,agreed_commission,target_commission,normalized_name")
+      .is("archived_at", null)
       .order("name", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1)
@@ -99,12 +109,22 @@ export async function listMerchantOptions(): Promise<MerchantOption[]> {
       throw error;
     }
 
-    const rows = (data ?? []) as { id: string; name: string }[];
+    const rows = (data ?? []) as unknown as MerchantRosterRow[];
     all.push(...rows);
     if (rows.length < pageSize) break;
   }
 
-  return all.map((row) => ({ id: row.id, name: row.name }));
+  return all;
+}
+
+/**
+ * Can two roster keys never resolve to the same id? They must not: a single
+ * name maps to a single merchant. The canonical-row selection lives in
+ * `merchant-roster.ts` so it can be unit-tested without the database.
+ */
+export async function listMerchantOptions(): Promise<MerchantOption[]> {
+  const rows = await listMerchantsForRoster();
+  return rows.map((row) => ({ id: row.id, name: row.name }));
 }
 
 export async function listCouponOptions(): Promise<CouponOption[]> {
@@ -143,15 +163,11 @@ export async function loadImportRoster(): Promise<{
   couriers: Map<string, string>;
 }> {
   const [merchants, couriers] = await Promise.all([
-    listMerchantOptions(),
+    listMerchantsForRoster(),
     listAllCouriersForRoster(),
   ]);
 
-  const merchantMap = new Map<string, string>();
-  for (const merchant of merchants) {
-    const key = partyKey(merchant.name);
-    if (key && !merchantMap.has(key)) merchantMap.set(key, merchant.id);
-  }
+  const merchantMap = buildMerchantRoster(merchants);
 
   const courierMap = new Map<string, string>();
   for (const courier of couriers) {
