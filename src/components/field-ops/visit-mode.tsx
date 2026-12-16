@@ -141,7 +141,9 @@ export function VisitMode({ merchant, taskId, onComplete, onCancel }: VisitModeP
     <div className="visit-mode" role="dialog" aria-modal="true" aria-label="وضع الزيارة">
       <header className="visit-mode-head">
         <div className="visit-mode-brand">
-          <span className="brand-mark">K</span>
+          <span className="brand-mark">
+            <img src="/logo.png" alt="" />
+          </span>
           <div>
             <p className="eyebrow">وضع الزيارة الميدانية</p>
             <strong>التركيز الكامل على التاجر</strong>

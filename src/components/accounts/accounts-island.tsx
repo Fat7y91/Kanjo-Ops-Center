@@ -35,7 +35,7 @@ export function AccountsIsland({ description }: { description: string }) {
     <>
       <PageHeader
         eyebrow="المالية"
-        title="ارصدة حسابات كانجو البنكية"
+        title="ارصدة حسابات كانچو البنكية"
         description={description}
         actions={
           data ? (

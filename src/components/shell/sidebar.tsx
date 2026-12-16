@@ -82,9 +82,11 @@ export function Sidebar({
     >
       <div className="sidebar-head">
         <Link className="brand" href={homeHref} onClick={onClose}>
-          <span className="brand-mark">K</span>
+          <span className="brand-mark">
+            <img src="/logo.png" alt="" />
+          </span>
           <span className="brand-copy">
-            <strong>كانجو</strong>
+            <strong>كانچو</strong>
             <span>منصة المؤسسات V2</span>
           </span>
         </Link>

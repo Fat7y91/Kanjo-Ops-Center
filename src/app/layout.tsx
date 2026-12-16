@@ -19,7 +19,7 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "كانجو | Kanjo Enterprise V2",
+  title: "كانچو | Kanjo Enterprise V2",
   description: "إدارة شركة كاند جوو للتجارة والتوصيل",
 };
 

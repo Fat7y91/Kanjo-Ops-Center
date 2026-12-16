@@ -99,14 +99,14 @@ export function ExecutiveSummary({
         href: "/finance/clearinghouse",
         label: "مبالغ لم تحصل",
         value: money(finance.receivables),
-        detail: "مستحقة لكانجو",
+        detail: "مستحقة لكانچو",
         tone: "gold",
       },
       {
         href: "/finance/clearinghouse",
         label: "مبالغ لم تسدد",
         value: money(finance.payables),
-        detail: "مستحقة على كانجو",
+        detail: "مستحقة على كانچو",
         tone: "red",
       },
     );

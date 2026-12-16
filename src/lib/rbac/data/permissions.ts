@@ -184,7 +184,7 @@ export const PERMISSIONS = [
   {
     key: "toggle_app_publish",
     label: "نشر التاجر في التطبيق",
-    description: "التحكم في ظهور التاجر ومنتجاته داخل تطبيق كانجو.",
+    description: "التحكم في ظهور التاجر ومنتجاته داخل تطبيق كانچو.",
     group: "التجار",
   },
   {

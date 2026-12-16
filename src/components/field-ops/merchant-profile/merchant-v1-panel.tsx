@@ -147,7 +147,7 @@ export function MerchantV1Panel({
         {canTogglePublish ? (
           <CheckboxField
             label="منشور ومتزامن مع التطبيق"
-            hint="يظهر التاجر ومنتجاته للعملاء في تطبيق كانجو."
+            hint="يظهر التاجر ومنتجاته للعملاء في تطبيق كانچو."
             checked={profile.appPublished}
             disabled={saving}
             onChange={(checked) => toggleFlag("appPublished", checked)}

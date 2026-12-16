@@ -14,7 +14,7 @@ export const CUSTODY_ITEM_LABEL: Record<CustodyItemKey, string> = {
   HB: "صندوق توصيل حراري",
   HP: "شنطة توصيل حرارية",
   TSH: "تيشيرت أو زي العمل",
-  CAP: "كاب كانجو",
+  CAP: "كاب كانچو",
   OTHER: "أخرى",
 };
 

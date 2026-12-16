@@ -149,7 +149,7 @@ export function CourierDetailsModal({
                   <span className="muted">
                     {courier.balance >= 0
                       ? "مستحق للمندوب"
-                      : "مستحق لكانجو"}
+                      : "مستحق لكانچو"}
                   </span>
                 </dd>
               </div>

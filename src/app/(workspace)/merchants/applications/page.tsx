@@ -63,7 +63,7 @@ export default async function MerchantApplicationsPage() {
                 const call = telLink(application.phoneNumber);
                 const whatsapp = directWhatsappLink(
                   application.phoneNumber,
-                  `مرحباً ${application.contactPerson}، بخصوص طلب انضمام ${application.storeName} إلى كانجو.`,
+                  `مرحباً ${application.contactPerson}، بخصوص طلب انضمام ${application.storeName} إلى كانچو.`,
                 );
 
                 return (

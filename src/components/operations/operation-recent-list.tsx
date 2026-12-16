@@ -128,7 +128,7 @@ export function OperationRecentList({
                   <td>
                     {cod
                       ? `${operation.courierName || "مندوب"} ← ${operation.merchantName || "تاجر"}`
-                      : `كانجو ← ${operation.merchantName || "تاجر"}`}
+                      : `كانچو ← ${operation.merchantName || "تاجر"}`}
                   </td>
                   <td dir="ltr">
                     {operationMoney(netCollected(operation), operation.currency)}

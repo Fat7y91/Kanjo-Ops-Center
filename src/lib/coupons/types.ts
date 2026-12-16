@@ -34,7 +34,7 @@ export const COUPON_FUNDINGS = ["platform", "vendor", "split"] as const;
 export type CouponFunding = (typeof COUPON_FUNDINGS)[number];
 
 export const COUPON_FUNDING_LABEL: Record<CouponFunding, string> = {
-  platform: "على كانجو",
+  platform: "على كانچو",
   vendor: "على التاجر",
   split: "مشترك",
 };
@@ -100,7 +100,7 @@ export const couponCreateSchema = z.object(ruleShape).refine(
     value.couponType !== "free_shipping" ||
     value.discountFundedBy === "platform",
   {
-    message: "كوبون التوصيل المجاني يُموَّل من كانجو فقط.",
+    message: "كوبون التوصيل المجاني يُموَّل من كانچو فقط.",
     path: ["discountFundedBy"],
   },
 );

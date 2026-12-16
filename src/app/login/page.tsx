@@ -21,9 +21,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <main className="login-shell">
       <section className="login-panel">
         <div className="login-brand">
-          <span className="brand-mark brand-mark-large">K</span>
+          <span className="brand-mark brand-mark-large">
+            <img src="/logo.png" alt="" />
+          </span>
           <div>
-            <p className="eyebrow">كانجو للمؤسسات</p>
+            <p className="eyebrow">كانچو للمؤسسات</p>
             <h1>تسجيل الدخول</h1>
           </div>
         </div>

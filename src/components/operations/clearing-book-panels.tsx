@@ -69,7 +69,7 @@ export function ClearingBookPanels({
           <div className="panel-head">
             <div>
               <h2>مستحق لهم · إجمالي السدادات</h2>
-              <span className="muted">مبالغ على كانجو سدادها</span>
+              <span className="muted">مبالغ على كانچو سدادها</span>
             </div>
             <PanelActions
               kind="payables"

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "كانجو | الصفحة غير موجودة",
+  title: "كانچو | الصفحة غير موجودة",
 };
 
 export default function GlobalNotFound() {

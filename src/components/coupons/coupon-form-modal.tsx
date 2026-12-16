@@ -124,7 +124,7 @@ export function CouponFormModal({
           value={isFreeShipping ? "platform" : form.discountFundedBy}
           options={COUPON_FUNDING_OPTIONS}
           onChange={(value) => set("discountFundedBy", value as CouponFunding)}
-          hint={isFreeShipping ? "التوصيل المجاني على كانجو دائماً." : undefined}
+          hint={isFreeShipping ? "التوصيل المجاني على كانچو دائماً." : undefined}
           disabled={isFreeShipping}
         />
 
@@ -160,7 +160,7 @@ export function CouponFormModal({
           max="100"
           step="0.01"
           dir="ltr"
-          hint="حصة التاجر من الخصم؛ الباقي على كانجو."
+          hint="حصة التاجر من الخصم؛ الباقي على كانچو."
           value={form.vendorFundingPercent}
           onChange={(event) =>
             set("vendorFundingPercent", event.target.value)

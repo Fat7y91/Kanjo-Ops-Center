@@ -172,7 +172,7 @@ export function CouponUsageReportSection() {
               <strong className="bi-stat-value">
                 {egp(report.totals.platformFunded)}
               </strong>
-              <span className="bi-stat-detail">تمويل كانجو</span>
+              <span className="bi-stat-detail">تمويل كانچو</span>
             </div>
             <div className="bi-stat">
               <span className="bi-stat-label">مدفوع من التاجر</span>

@@ -45,7 +45,7 @@ export function CustodyReceiptPrint({
               <img src="/logo.png" alt="" className="custody-logo" />
             </span>
             <div>
-              <strong>كانجو</strong>
+              <strong>كانچو</strong>
               <span>منظومة مناديب التوصيل</span>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function CustodyReceiptPrint({
               <img src="/logo.png" alt="" />
             </span>
             <div>
-              <strong>كانجو</strong>
+              <strong>كانچو</strong>
               <span>بطاقة عهدة مندوب توصيل</span>
             </div>
           </div>

@@ -17,7 +17,7 @@ export default async function CitiesPage() {
       <PageHeader
         eyebrow="التوسع الجغرافي"
         title="المدن والنطاقات التشغيلية"
-        description="حدّد أين تعمل كانجو، والتقط ذكاء السوق، وارسم النطاقات الجغرافية التي تغطيها الفرق الميدانية فعلياً."
+        description="حدّد أين تعمل كانچو، والتقط ذكاء السوق، وارسم النطاقات الجغرافية التي تغطيها الفرق الميدانية فعلياً."
         actions={
           <span className="badge badge-purple">
             {canManage
