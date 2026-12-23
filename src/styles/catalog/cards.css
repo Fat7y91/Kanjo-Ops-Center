@@ -127,5 +127,7 @@
   color: var(--red);
   font-size: 0.7rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 

@@ -16,8 +16,9 @@ const PRODUCT_CREATE_CAPABILITIES = [
  * Offline queue drain endpoint.
  *
  * Returns a per-draft result so the client can drop acknowledged rows and keep
- * failures queued. A batch is never rejected wholesale: one invalid product
- * must not block the rep's other drafts.
+ * failures queued. The schema rejects a payload above 100 drafts wholesale with
+ * HTTP 422 before processing; within an accepted batch each draft is handled
+ * independently so one invalid product does not block the rest.
  */
 export async function POST(request: Request) {
   const { session, response } = await authorizeAny([

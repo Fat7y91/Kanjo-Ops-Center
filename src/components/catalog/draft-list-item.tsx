@@ -30,7 +30,10 @@ export function DraftListItem({
           {draft.payload.merchantName} · {draft.payload.sku || "SKU تلقائي"}
         </span>
         {draft.lastError ? (
-          <span className="cat-queue-error" role="status">
+          <span
+            className="cat-queue-error whitespace-normal break-words"
+            role="status"
+          >
             {draft.lastError}
             {draft.attempts > 0 ? ` (محاولة ${draft.attempts})` : ""}
           </span>

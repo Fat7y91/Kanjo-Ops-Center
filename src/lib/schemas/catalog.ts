@@ -87,6 +87,8 @@ const baseProductFields = {
 
 export const productCreateSchema = z.object(baseProductFields);
 
+export const CATALOG_SYNC_MAX_BATCH = 100;
+
 export const catalogSyncSchema = z.object({
   drafts: z
     .array(
@@ -96,7 +98,10 @@ export const catalogSyncSchema = z.object({
       }),
     )
     .min(1, "لا توجد مسودات للرفع.")
-    .max(100, "الحد الأقصى 100 منتج في الدفعة الواحدة."),
+    .max(
+      CATALOG_SYNC_MAX_BATCH,
+      `الحد الأقصى ${CATALOG_SYNC_MAX_BATCH} منتج في الدفعة الواحدة.`,
+    ),
 });
 
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
