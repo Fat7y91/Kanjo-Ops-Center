@@ -13,6 +13,13 @@ const { decodeQuickPrintLogo } = loadTsModule(
 const { renderQuickPrintContract } = loadTsModule(
   path.join(projectRoot, "src/lib/contracts/render/pdf/quick-print.ts"),
 );
+const {
+  QUICK_HEADER_SUBTITLE,
+  QUICK_HEADER_TITLE,
+  quickPrintHeaderLayout,
+} = loadTsModule(
+  path.join(projectRoot, "src/lib/contracts/render/pdf/quick-print-common.ts"),
+);
 
 const { PDFDocument } = await import("pdf-lib");
 
@@ -101,6 +108,26 @@ test("logo mode builds a normalized input with JPEG or PNG", () => {
     assert.equal(input.category, "مطعم");
     assert.equal(input.logoDataUri, logoDataUri);
   }
+});
+
+test("no-logo header is single-brand and uses the official subtitle", () => {
+  assert.equal(QUICK_HEADER_TITLE, "اتفاقية تعاون تجاري وتشغيل خدمات التوصيل");
+  assert.equal(QUICK_HEADER_SUBTITLE, "منصة «كانچو» للتوصيل والتجارة الإلكترونية");
+  assert.ok(!QUICK_HEADER_SUBTITLE.includes("عقد فارغ"));
+  assert.ok(!QUICK_HEADER_SUBTITLE.includes("شروط عامة"));
+  assert.ok(!QUICK_HEADER_SUBTITLE.includes("يُستكمل"));
+
+  const blank = quickPrintHeaderLayout({ dualLogo: false, left: 34, width: 527 });
+  assert.equal(blank.hasMerchantEmblem, false);
+  assert.equal(blank.merchantCenterX, null);
+  assert.ok(blank.kanjoDiameter > 54);
+  assert.ok(blank.textWidth > 380, `text width too narrow: ${blank.textWidth}`);
+
+  const dual = quickPrintHeaderLayout({ dualLogo: true, left: 34, width: 527 });
+  assert.equal(dual.hasMerchantEmblem, true);
+  assert.ok(dual.merchantCenterX !== null);
+  assert.equal(dual.kanjoDiameter, 54);
+  assert.ok(blank.textWidth > dual.textWidth);
 });
 
 test("blank mode renders exactly one A4 PDF page", async () => {

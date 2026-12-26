@@ -103,6 +103,8 @@ export type EmblemOptions = {
   fill: Color;
   image: PDFImage | null;
   monogram?: string;
+  diameter?: number;
+  ring?: number;
 };
 
 /** Draws a gold-ringed circular emblem with an image or a monogram fallback. */
@@ -111,8 +113,10 @@ export function drawEmblem(
   options: EmblemOptions,
 ): void {
   const { page } = writer.canvas;
-  const radius = EMBLEM_DIAMETER / 2;
-  const inner = radius - EMBLEM_RING;
+  const diameter = options.diameter ?? EMBLEM_DIAMETER;
+  const ring = options.ring ?? EMBLEM_RING;
+  const radius = diameter / 2;
+  const inner = radius - ring;
 
   page.drawCircle({ x: options.cx, y: options.cy, size: radius, color: PALETTE.goldWarm });
   page.drawCircle({ x: options.cx, y: options.cy, size: inner, color: options.fill });
@@ -122,7 +126,7 @@ export function drawEmblem(
     drawCoverImage(page, options.image, options.cx, options.cy, inner);
     page.pushOperators(popGraphicsState());
   } else if (options.monogram) {
-    const size = options.monogram.includes(" ") ? 15 : 20;
+    const size = (options.monogram.includes(" ") ? 15 : 20) * (diameter / EMBLEM_DIAMETER);
     drawText(writer, options.monogram, {
       x: options.cx - inner,
       top: options.cy + size * 0.65,
@@ -138,9 +142,9 @@ export function drawEmblem(
   page.drawCircle({
     x: options.cx,
     y: options.cy,
-    size: radius - EMBLEM_RING / 2,
+    size: radius - ring / 2,
     borderColor: PALETTE.goldWarm,
-    borderWidth: EMBLEM_RING,
+    borderWidth: ring,
   });
 }
 

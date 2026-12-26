@@ -22,12 +22,66 @@ export const QUICK_PAGE: PageGeometry = {
 };
 
 export const QUICK_SIGNATURE_TOP = 190;
+export const QUICK_HEADER_TITLE =
+  "اتفاقية تعاون تجاري وتشغيل خدمات التوصيل";
+export const QUICK_HEADER_SUBTITLE =
+  "منصة «كانچو» للتوصيل والتجارة الإلكترونية";
 export const QUICK_FOOTER_Y = 24;
 export const QUICK_HEADER_HEIGHT = 112;
 export const QUICK_EMBLEM_DIAMETER = 54;
 export const QUICK_EMBLEM_RADIUS = QUICK_EMBLEM_DIAMETER / 2;
 export const QUICK_EMBLEM_PAD = 16;
 export const QUICK_TEXT_GAP = 16;
+export const QUICK_FOCAL_EMBLEM_DIAMETER = 68;
+export const QUICK_FOCAL_RIGHT_PAD = 18;
+export const QUICK_FOCAL_TEXT_PAD = 22;
+export const QUICK_FOCAL_TEXT_GAP = 18;
+
+export type QuickPrintHeaderLayout = {
+  hasMerchantEmblem: boolean;
+  merchantCenterX: number | null;
+  kanjoCenterX: number;
+  kanjoDiameter: number;
+  textX: number;
+  textWidth: number;
+};
+
+/** Resolves the single-brand (no logo) or symmetric dual-brand masthead boxes. */
+export function quickPrintHeaderLayout(options: {
+  dualLogo: boolean;
+  left: number;
+  width: number;
+}): QuickPrintHeaderLayout {
+  const rightEdge = options.left + options.width;
+
+  if (!options.dualLogo) {
+    const radius = QUICK_FOCAL_EMBLEM_DIAMETER / 2;
+    const kanjoCenterX = rightEdge - QUICK_FOCAL_RIGHT_PAD - radius;
+    const textX = options.left + QUICK_FOCAL_TEXT_PAD;
+    const textEnd = kanjoCenterX - radius - QUICK_FOCAL_TEXT_GAP;
+    return {
+      hasMerchantEmblem: false,
+      merchantCenterX: null,
+      kanjoCenterX,
+      kanjoDiameter: QUICK_FOCAL_EMBLEM_DIAMETER,
+      textX,
+      textWidth: textEnd - textX,
+    };
+  }
+
+  const merchantCenterX = options.left + QUICK_EMBLEM_PAD + QUICK_EMBLEM_RADIUS;
+  const kanjoCenterX = rightEdge - QUICK_EMBLEM_PAD - QUICK_EMBLEM_RADIUS;
+  const textX = merchantCenterX + QUICK_EMBLEM_RADIUS + QUICK_TEXT_GAP;
+  const textEnd = kanjoCenterX - QUICK_EMBLEM_RADIUS - QUICK_TEXT_GAP;
+  return {
+    hasMerchantEmblem: true,
+    merchantCenterX,
+    kanjoCenterX,
+    kanjoDiameter: QUICK_EMBLEM_DIAMETER,
+    textX,
+    textWidth: textEnd - textX,
+  };
+}
 
 export const QUICK_KANJO_EMBLEM_FILL = rgb(
   0x2e / 255,

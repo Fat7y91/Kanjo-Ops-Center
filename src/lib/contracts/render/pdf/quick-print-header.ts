@@ -4,15 +4,14 @@ import type { DocumentWriter } from "@/lib/pdf";
 import { PALETTE } from "@/lib/pdf";
 
 import {
-  QUICK_EMBLEM_DIAMETER,
-  QUICK_EMBLEM_PAD,
-  QUICK_EMBLEM_RADIUS,
   QUICK_EMPTY_LINE,
   QUICK_HEADER_HEIGHT,
+  QUICK_HEADER_SUBTITLE,
+  QUICK_HEADER_TITLE,
   QUICK_KANJO_EMBLEM_FILL,
   QUICK_SUBTITLE_GOLD,
-  QUICK_TEXT_GAP,
   quickMerchantInitials,
+  quickPrintHeaderLayout,
   type QuickPrintRenderInput,
 } from "./quick-print-common";
 import { drawText } from "./lite-common";
@@ -31,6 +30,7 @@ export function drawQuickMasthead(
   const bottom = top - QUICK_HEADER_HEIGHT;
   const emblemCy = bottom + QUICK_HEADER_HEIGHT / 2;
   const logoMode = input.mode === "logo";
+  const dualLogo = logoMode && merchantLogo !== null;
 
   canvas.box(
     { x: left, y: bottom, width, height: QUICK_HEADER_HEIGHT },
@@ -41,54 +41,32 @@ export function drawQuickMasthead(
     { fill: PALETTE.goldWarm },
   );
 
-  const leftCx = left + QUICK_EMBLEM_PAD + QUICK_EMBLEM_RADIUS;
-  const rightCx = left + width - QUICK_EMBLEM_PAD - QUICK_EMBLEM_RADIUS;
+  const layout = quickPrintHeaderLayout({ dualLogo, left, width });
 
-  if (logoMode) {
+  if (layout.hasMerchantEmblem && layout.merchantCenterX !== null) {
     drawEmblem(writer, {
-      cx: leftCx,
+      cx: layout.merchantCenterX,
       cy: emblemCy,
       fill: PALETTE.white,
       image: merchantLogo,
       monogram: quickMerchantInitials(input.merchantName),
     });
-  } else {
-    canvas.box(
-      {
-        x: leftCx - QUICK_EMBLEM_RADIUS,
-        y: emblemCy - QUICK_EMBLEM_RADIUS,
-        width: QUICK_EMBLEM_DIAMETER,
-        height: QUICK_EMBLEM_DIAMETER,
-      },
-      { border: PALETTE.goldWarm, borderWidth: 1.1, radius: QUICK_EMBLEM_RADIUS },
-    );
-    drawText(writer, "شروط عامة", {
-      x: leftCx - QUICK_EMBLEM_RADIUS + 4,
-      top: emblemCy + 5,
-      width: QUICK_EMBLEM_DIAMETER - 8,
-      size: 7.6,
-      align: "center",
-      bold: true,
-      color: PALETTE.goldBright,
-      maxLines: 2,
-      lineHeight: 9,
-    });
   }
 
   drawEmblem(writer, {
-    cx: rightCx,
+    cx: layout.kanjoCenterX,
     cy: emblemCy,
     fill: QUICK_KANJO_EMBLEM_FILL,
     image: kanjoLogo,
+    monogram: dualLogo ? undefined : "كانچو",
+    diameter: layout.kanjoDiameter,
+    ring: dualLogo ? 2 : 2.8,
   });
 
-  const textX = leftCx + QUICK_EMBLEM_RADIUS + QUICK_TEXT_GAP;
-  const textWidth = rightCx - QUICK_EMBLEM_RADIUS - QUICK_TEXT_GAP - textX;
-
-  drawText(writer, "اتفاقية تعاون تجاري وتشغيل خدمات التوصيل", {
-    x: textX,
+  drawText(writer, QUICK_HEADER_TITLE, {
+    x: layout.textX,
     top: top - 12,
-    width: textWidth,
+    width: layout.textWidth,
     size: 14.5,
     align: "center",
     bold: true,
@@ -100,11 +78,11 @@ export function drawQuickMasthead(
     writer,
     logoMode
       ? `بين منصة «كانچو» و ${input.merchantName}`
-      : "عقد فارغ بشروط عامة — يُستكمل بيانات الطرف الثاني عند التوقيع",
+      : QUICK_HEADER_SUBTITLE,
     {
-      x: textX,
+      x: layout.textX,
       top: top - 38,
-      width: textWidth,
+      width: layout.textWidth,
       size: 9.5,
       align: "center",
       bold: true,
@@ -118,9 +96,9 @@ export function drawQuickMasthead(
     writer,
     `رقم العقد: ${QUICK_EMPTY_LINE}   ·   تاريخ السريان: ${QUICK_EMPTY_LINE}`,
     {
-      x: textX,
+      x: layout.textX,
       top: top - 64,
-      width: textWidth,
+      width: layout.textWidth,
       size: 7.8,
       align: "center",
       color: PALETTE.goldBright,
