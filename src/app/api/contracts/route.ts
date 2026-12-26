@@ -11,6 +11,7 @@ import { loadContractOrderCounts } from "@/lib/contracts/order-counts";
 import type { ContractDraftInput } from "@/lib/contracts/types";
 import { effectiveCityIds } from "@/lib/city-scope-query";
 import { listCities } from "@/lib/field-ops/store";
+import { listVendorTypes } from "@/lib/taxonomy/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "edge";
@@ -61,6 +62,10 @@ export async function GET() {
       await loadContractOrderCounts(terminalIds),
     );
 
+    const vendorTypes = listVendorTypes()
+      .filter((vendor) => vendor.active)
+      .map((vendor) => vendor.name_ar);
+
     return NextResponse.json(
       {
         contracts: scoped,
@@ -68,6 +73,7 @@ export async function GET() {
         cities: cities
           .filter((city) => allowed.has(city.id))
           .map((city) => ({ id: city.id, name: city.name })),
+        vendorTypes,
         orderCounts,
       },
       { headers: { "Cache-Control": "no-store" } },

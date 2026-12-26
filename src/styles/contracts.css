@@ -91,6 +91,51 @@
   color: #c2591a;
 }
 
+.quick-print-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quick-print-card--active {
+  border-color: #6c35b6 !important;
+  box-shadow: 0 0 0 2px rgba(108, 53, 182, 0.22) !important;
+}
+
+.quick-print-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-print-logo-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-print-logo-label {
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.quick-print-logo-name {
+  align-self: center;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+}
+
+.quick-print-logo-preview {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: var(--surface-soft);
+  padding: 8px;
+}
+
 @media (max-width: 720px) {
   .contracts-toolbar {
     grid-template-columns: 1fr;
@@ -106,5 +151,9 @@
 
   .contract-preview-grid .contract-preview-card {
     min-height: 0;
+  }
+
+  .quick-print-fields {
+    grid-template-columns: 1fr;
   }
 }

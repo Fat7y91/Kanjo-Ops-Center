@@ -6,6 +6,7 @@ import { ContractForm } from "@/components/contracts/contract-form";
 import { ContractGovernanceDialog } from "@/components/contracts/contract-governance-dialog";
 import { ContractsToolbar } from "@/components/contracts/contract-toolbar";
 import { ContractTable } from "@/components/contracts/contract-table";
+import { QuickPrintDialog } from "@/components/contracts/quick-print-dialog";
 import { useContractFilters } from "@/components/contracts/use-contract-filters";
 import { Modal } from "@/components/field-ops/modal";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ export function ContractsView({
   onReload,
 }: ContractsViewProps) {
   const [dialog, setDialog] = useState<Dialog>({ kind: "closed" });
+  const [quickPrint, setQuickPrint] = useState(false);
   const [governance, setGovernance] = useState<GovernanceTarget | null>(null);
   const [governanceBusy, setGovernanceBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -160,6 +162,13 @@ export function ContractsView({
                 صياغة عقد
               </Button>
             ) : null}
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() => setQuickPrint(true)}
+            >
+              طباعة عقد سريع
+            </Button>
           </div>
         }
       />
@@ -213,6 +222,13 @@ export function ContractsView({
           busy={governanceBusy}
           onClose={() => setGovernance(null)}
           onSubmit={(input) => void runGovernance(input)}
+        />
+      ) : null}
+
+      {quickPrint ? (
+        <QuickPrintDialog
+          vendorTypes={data.vendorTypes}
+          onClose={() => setQuickPrint(false)}
         />
       ) : null}
 

@@ -97,7 +97,7 @@ function merchantInitials(name: string): string {
   return letters.trim() || "؟";
 }
 
-type EmblemOptions = {
+export type EmblemOptions = {
   cx: number;
   cy: number;
   fill: Color;
@@ -106,7 +106,7 @@ type EmblemOptions = {
 };
 
 /** Draws a gold-ringed circular emblem with an image or a monogram fallback. */
-function drawEmblem(
+export function drawEmblem(
   writer: DocumentWriter,
   options: EmblemOptions,
 ): void {
