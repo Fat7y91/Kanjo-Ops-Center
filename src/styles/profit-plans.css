@@ -1,0 +1,290 @@
+/* Courier profit plans (`خطط الأرباح`).
+ *
+ * Layout and the purple/gold accent only; colour, radii and elevation come
+ * from the tokens and the shared `stat-card`, `badge` and form primitives.
+ */
+
+.plan-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--kanjo-surface);
+  box-shadow: var(--shadow-md);
+  border-top: 3px solid var(--kanjo-purple-interactive);
+}
+
+.plan-card[data-inactive] {
+  border-top-color: var(--line-strong);
+  opacity: 0.82;
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-card-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--kanjo-purple-base);
+}
+
+.plan-card-target {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.plan-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--kanjo-pastel);
+  color: var(--kanjo-pastel-ink);
+}
+
+.plan-badge-gold {
+  background: var(--kanjo-orange-soft);
+  color: var(--kanjo-orange-deep);
+}
+
+.plan-card-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-rule-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+}
+
+.plan-rule-chip-zone {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.plan-rule-chip-price {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--kanjo-purple-interactive);
+}
+
+.plan-card-empty,
+.plan-card-muted {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.plan-card-couriers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+
+.plan-partner {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.plan-empty {
+  padding: 24px;
+  text-align: center;
+  border-radius: var(--radius-card);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+/* ── Assignments ── */
+
+.plan-assignments {
+  margin-top: 28px;
+  padding: 22px;
+  border-radius: var(--radius-card);
+  background: var(--kanjo-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.plan-assignments-head {
+  margin-bottom: 16px;
+}
+
+.plan-assignments-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--kanjo-purple-base);
+}
+
+.plan-assignments-head p {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.plan-assignment-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.plan-assignment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+}
+
+.plan-assignment-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.plan-assignment-select {
+  width: 168px;
+}
+
+.plan-assignment-value {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--kanjo-purple-interactive);
+}
+
+/* ── Editor ── */
+
+.plan-editor-note {
+  margin: 4px 0 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--kanjo-purple-interactive);
+}
+
+.plan-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.plan-rules-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.plan-rules-head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--kanjo-purple-base);
+}
+
+.plan-rules-head p {
+  margin: 3px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.plan-rules-empty {
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.plan-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
+  border-inline-start: 3px solid var(--kanjo-purple-interactive);
+}
+
+.plan-rule-top {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(150px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.plan-rule-order {
+  display: flex;
+  gap: 4px;
+}
+
+.plan-rule-amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.plan-rule-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+@media (max-width: 640px) {
+  .plan-rule-top {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-rule-order {
+    flex-wrap: wrap;
+  }
+
+  .plan-assignment-select {
+    width: 140px;
+  }
+}
